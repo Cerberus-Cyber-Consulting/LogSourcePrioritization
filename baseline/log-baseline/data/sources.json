@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "1.0.0",
+  "sources": [
+    {
+      "id": "log-horizon-classifications",
+      "title": "Log Horizon classification baseline",
+      "url": "https://github.com/lnfernux/log-horizon/commit/17f20e95d5bd3558993794f2d47cd9a23ff6cc2d",
+      "revision": "17f20e95d5bd3558993794f2d47cd9a23ff6cc2d",
+      "observedOn": "2026-09-12",
+      "appliesTo": [
+        "log-classifications.json",
+        "shared-table-sources.json"
+      ],
+      "scope": "Initial per-table classifications, recommendations, lifecycle state, and descriptive metadata migrated without semantic changes."
+    },
+    {
+      "id": "microsoft-learn-table-features",
+      "title": "Azure Monitor Logs table feature support",
+      "url": "https://learn.microsoft.com/azure/azure-monitor/reference/tables-features",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "auxiliary-plan-tables.json",
+        "basic-plan-tables.json",
+        "log-classifications.json"
+      ],
+      "scope": "Built-in table support for the Basic and Auxiliary plans. Classifications use it to keep datalake recommendations to tables with Auxiliary/Lake support."
+    },
+    {
+      "id": "azure-sentinel-rule-corpus",
+      "title": "Azure-Sentinel public content corpus",
+      "url": "https://github.com/Azure/Azure-Sentinel/commit/2e3336d0520681d277d1fa7b2fbc7730242f1d88",
+      "revision": "2e3336d0520681d277d1fa7b2fbc7730242f1d88",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "field-frequency-stats.json",
+        "high-value-fields.json",
+        "log-classifications.json",
+        "shared-table-sources.json"
+      ],
+      "scope": "Table identity and usage evidence from public analytics rules, hunting queries, parsers, and solution content. Classification, tier, retention, and billing recommendations require human review."
+    },
+    {
+      "id": "log-horizon-implicit-consumers",
+      "title": "Log Horizon implicit consumer model",
+      "url": "https://github.com/lnfernux/log-horizon/commit/8fde29dd1a225867d70d4e85b95ec446b409076b",
+      "revision": "8fde29dd1a225867d70d4e85b95ec446b409076b",
+      "observedOn": "2026-09-12",
+      "appliesTo": [
+        "implicit-consumers.json"
+      ],
+      "scope": "Sentinel consumers without directly extractable KQL and platform-owned tables."
+    },
+    {
+      "id": "log-horizon-custom-example",
+      "title": "Log Horizon custom classification example",
+      "url": "https://github.com/lnfernux/log-horizon/commit/8dbd4c9cefd3d577aace8820cf909472c3261dee",
+      "revision": "8dbd4c9cefd3d577aace8820cf909472c3261dee",
+      "observedOn": "2026-09-12",
+      "appliesTo": [
+        "custom-classifications-example.json"
+      ],
+      "scope": "Compatibility examples for local Log Horizon overrides."
+    },
+    {
+      "id": "log-baseline-taxonomy",
+      "title": "Log Baseline generic taxonomy",
+      "url": "https://github.com/lnfernux/log-baseline/blob/main/data/taxonomy.json",
+      "revision": "0.1.0-unreleased",
+      "observedOn": "2026-09-12",
+      "appliesTo": [
+        "taxonomy.json"
+      ],
+      "scope": "Repository-maintained mapping from classification categories to generic security domains and log types."
+    },
+    {
+      "id": "acsc-priority-logs-siem",
+      "title": "ASD ACSC Priority logs for SIEM ingestion: Practitioner guidance",
+      "url": "https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/implementing-siem-soar-platforms/priority-logs-for-siem-ingestion-practitioner-guidance",
+      "revision": "published-2025-05-27",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Loosely prioritized log categories (EDR, network devices, domain controllers, Windows, virtualisation, cloud, containers, databases, MDM, DNS, Linux, macOS) used by the classification rules. Collection priority, not storage tier."
+    },
+    {
+      "id": "cisa-m-21-31-guidance",
+      "title": "CISA Guidance for Implementing M-21-31",
+      "url": "https://www.cisa.gov/sites/default/files/2023-02/TLP%20CLEAR%20-%20Guidance%20for%20Implementing%20M-21-31_Improving%20the%20Federal%20Governments%20Investigative%20and%20Remediation%20Capabilities_.pdf",
+      "revision": "published-2023-02",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Prioritized event types for collection and storage (ICAM, operating systems, network infrastructure, cloud, AWS, Azure, Microsoft 365, GCP) used by the classification rules. Collection priority, not storage tier."
+    },
+    {
+      "id": "microsoft-learn-sentinel-data-lake",
+      "title": "Microsoft Sentinel data lake tiers and KQL jobs",
+      "url": "https://learn.microsoft.com/azure/sentinel/datalake/kql-jobs",
+      "revision": "observed-2026-10-02",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Tier capabilities, data lake ingestion latency, and KQL job limits used by the tier rules."
+    },
+    {
+      "id": "microsoft-learn-table-reference",
+      "title": "Azure Monitor Logs table reference",
+      "url": "https://learn.microsoft.com/azure/azure-monitor/reference/tables-index",
+      "revision": "observed-2026-10-02",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Table identity, description, and plan support for tables added in the guidance-alignment review."
+    },
+    {
+      "id": "log-baseline-volume-model",
+      "title": "Log Baseline volume model",
+      "url": "https://github.com/lnfernux/log-baseline#volume-model",
+      "revision": "0.3.0-unreleased",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json",
+        "shared-table-sources.json"
+      ],
+      "scope": "Judgment-based volume driver and relative volume class per table. Not measured tenant volume."
+    },
+    {
+      "id": "log-baseline-classification-rules",
+      "title": "Log Baseline classification rules",
+      "url": "https://github.com/lnfernux/log-baseline#classification-rules",
+      "revision": "0.3.0-unreleased",
+      "observedOn": "2026-10-02",
+      "appliesTo": [
+        "log-classifications.json",
+        "shared-table-sources.json"
+      ],
+      "scope": "Value rules C1-C9 mapped to ASD and CISA guidance, and tier rules T1-T5 including plan support. Stored per table as valueRule and tierRule."
+    },
+    {
+      "id": "microsoft-learn-defender-xdr-schema",
+      "title": "Microsoft Defender XDR advanced hunting schema reference",
+      "url": "https://learn.microsoft.com/defender-xdr/advanced-hunting-schema-tables",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "field-frequency-stats.json",
+        "high-value-fields.json",
+        "log-classifications.json"
+      ],
+      "scope": "Table identity, description, preview state, lifecycle, and columns for Defender XDR advanced hunting tables, including the per-table reference pages linked from the index. Field analysis uses the columns for XDR-only tables such as EntraIdSignInEvents."
+    },
+    {
+      "id": "microsoft-learn-defender-xdr-connector",
+      "title": "Microsoft Defender XDR connector and streaming event types",
+      "url": "https://learn.microsoft.com/defender-xdr/supported-event-types",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Which Defender XDR advanced hunting tables can be streamed to Microsoft Sentinel. Used for xdrStreamable."
+    },
+    {
+      "id": "microsoft-learn-defender-cloud-xdr-integration",
+      "title": "Defender for Cloud integration with Defender XDR",
+      "url": "https://learn.microsoft.com/azure/defender-for-cloud/concept-integration-365",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Cloud infrastructure advanced hunting tables populated by Defender for Cloud."
+    },
+    {
+      "id": "microsoft-learn-log-billing",
+      "title": "Azure Monitor Logs and Microsoft Sentinel billing",
+      "url": "https://learn.microsoft.com/azure/sentinel/billing",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Free data sources and billing behavior used for isFree."
+    },
+    {
+      "id": "microsoft-loganalytics-metadata",
+      "title": "Log Analytics metadata API",
+      "url": "https://api.loganalytics.io/v1/metadata",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json",
+        "field-frequency-stats.json",
+        "high-value-fields.json"
+      ],
+      "scope": "Public table catalog and column schemas. A table absent here is not available as a Log Analytics table. Field analysis keeps only these columns for tables with a known schema."
+    },
+    {
+      "id": "azure-sentinel-live-code-search",
+      "title": "Azure-Sentinel GitHub code search",
+      "url": "https://github.com/Azure/Azure-Sentinel",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Unpinned usage lookups for tables outside the pinned rule corpus. Weak evidence; GitHub throttling limited coverage."
+    },
+    {
+      "id": "microsoft-learn-isoc",
+      "title": "ISOC in Microsoft Defender (preview)",
+      "url": "https://learn.microsoft.com/defender-xdr/integrated-security-operations-data-billing-retention",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "ISOC eligibility, included data sources, and that native Defender data is not ingested into the ISOC workspace. Learn states 30 days of included retention during this preview phase."
+    },
+    {
+      "id": "microsoft-techcommunity-isoc-announcement",
+      "title": "Integrated Security Operations Center in Microsoft Defender",
+      "url": "https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/integrated-security-operations-center-in-microsoft-defender/4559097",
+      "revision": "published-2026-09-23",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Announced 90-day included retention for Microsoft Defender data, Azure Activity, and Office 365 Activity from November 15, 2026. Used for the defenderNative deployment context, not for per-table recommendations."
+    },
+    {
+      "id": "microsoft-defender-portal-schema-observed",
+      "title": "Microsoft Defender portal advanced hunting schema browser",
+      "url": "https://security.microsoft.com/v2/advanced-hunting",
+      "revision": "observed-2026-10-06",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Table names shown in the Defender portal schema browser that have no public documentation yet. Identity evidence only. Event semantics are unverified."
+    },
+    {
+      "id": "corelight-anomaly-detection-content",
+      "title": "Corelight for CrowdStrike parser samples (anomaly detection content IDs)",
+      "url": "https://github.com/corelight/CorelightForCrowdStrike/blob/2bf3ad4f110287f0c9ab8a435b5c998e613e05b7/parsers/corelight-investigator.yaml",
+      "revision": "2bf3ad4f110287f0c9ab8a435b5c998e613e05b7",
+      "observedOn": "2026-10-06",
+      "appliesTo": [
+        "log-classifications.json"
+      ],
+      "scope": "Corelight sample alerts tie content IDs such as corelight_ad_ssh_connections to anomaly detection with a baselining window. Identifies corelight_ad_* as anomaly detection logs."
+    }
+  ]
+}

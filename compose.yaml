@@ -1,0 +1,29 @@
+# Log Source Prioritization — recommended way to run with Docker Compose (or Podman Compose).
+#   docker compose up -d        then open http://localhost:5181
+#   docker compose pull && docker compose up -d     to upgrade (your data stays in the volume)
+name: logsourceprioritization
+
+services:
+  logsourceprioritization:
+    image: ghcr.io/cerberus-cyber-consulting/logsourceprioritization:beta
+    container_name: logsourceprioritization
+    ports:
+      # Only this computer can reach the app. Keep 127.0.0.1 and keep port 5181:
+      # the sign-in redirect URI is http://localhost:5181/auth/callback.
+      - "127.0.0.1:5181:5181"
+    volumes:
+      - lsp-data:/data
+    environment:
+      # Set to "false" to turn off the daily check for a newer release on GitHub.
+      LOGPRIORITY_UPDATE_CHECK: "true"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  lsp-data:

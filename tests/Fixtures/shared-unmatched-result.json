@@ -1,0 +1,16 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "DeviceVendor", "type": "string" },
+        { "name": "DeviceProduct", "type": "string" },
+        { "name": "Rows", "type": "long" }
+      ],
+      "rows": [
+        [ "Contoso", "Gateway", 850 ],
+        [ "Fabrikam", "Edge", 50 ]
+      ]
+    }
+  ]
+}

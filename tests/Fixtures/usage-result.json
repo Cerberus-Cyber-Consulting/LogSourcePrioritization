@@ -1,0 +1,26 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "DataType", "type": "string" },
+        { "name": "GB", "type": "real" },
+        { "name": "BillableGB", "type": "real" },
+        { "name": "FirstHour", "type": "datetime" },
+        { "name": "LastHour", "type": "datetime" },
+        { "name": "ActiveDays", "type": "long" },
+        { "name": "RecentGB", "type": "real" },
+        { "name": "Plan", "type": "string" },
+        { "name": "Solution", "type": "string" }
+      ],
+      "rows": [
+        [ "SigninLogs", 41.2034, 41.2034, "2026-10-14T00:00:00Z", "2026-11-13T09:00:00Z", 30, 9.8123, "Analytics", "LogManagement" ],
+        [ "AuditLogs", 2.5, 2.5, "2026-10-14T00:00:00Z", "2026-11-13T08:00:00Z", 30, 0.6, "", "LogManagement" ],
+        [ "DeviceProcessEvents", 120.75, 120.75, "2026-10-14T00:00:00Z", "2026-11-13T09:00:00Z", 30, 28.1, "Analytics", "SecurityInsights" ],
+        [ "CommonSecurityLog", 3.4019, 3.4019, "2026-10-14T00:00:00Z", "2026-11-13T09:00:00Z", 30, 0.8, "Analytics", "SecurityInsights" ],
+        [ "Syslog", 0.25, 0.25, "2026-10-14T00:00:00Z", "2026-11-13T09:00:00Z", 30, 0.06, "Basic", "LogManagement" ],
+        [ "OldTable_CL", 0.01, 0.01, "2026-10-15T00:00:00Z", "2026-10-16T00:00:00Z", 2, 0, "Analytics", "LogManagement" ]
+      ]
+    }
+  ]
+}

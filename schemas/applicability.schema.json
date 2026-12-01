@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/applicability.schema.json",
+  "title": "The user's decisions per tenant (PUT /api/tenants/{alias}/applicability; the only file the user writes)",
+  "type": "object",
+  "$defs": {
+    "dateTime": { "type": "string", "format": "date-time" },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "classification": {
+      "type": "object",
+      "description": "Log Horizon-compatible classification record (the shape of the Log Baseline's log-classifications.json). The server also checks category, volumeDriver, domainId and logTypeId against the loaded baseline, and that C1-C8 go with primary and C9 with secondary.",
+      "properties": {
+        "tableName": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+        "connector": { "type": "string" },
+        "classification": { "enum": [ "primary", "secondary" ] },
+        "valueRule": { "enum": [ "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9" ] },
+        "category": { "type": "string" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "keywords": { "$ref": "#/$defs/strings" },
+        "mitreSources": { "$ref": "#/$defs/strings" },
+        "recommendedTier": { "enum": [ "analytics", "datalake" ] },
+        "tierRule": { "enum": [ "T1", "T2", "T3", "T4", "T5" ] },
+        "volumeClass": { "enum": [ "low", "medium", "high", "very-high" ] },
+        "volumeDriver": { "type": "string" },
+        "isFree": { "type": "boolean" },
+        "recommendedRetentionDays": { "enum": [ 90, 180, 365 ] },
+        "status": { "enum": [ "legacy", "deprecated" ] },
+        "replacedBy": { "$ref": "#/$defs/strings" },
+        "xdrStreamable": { "type": "boolean" },
+        "defenderNative": { "type": "boolean" },
+        "logAnalyticsTable": { "type": "boolean" },
+        "platform": { "type": "boolean" },
+        "domainId": { "type": "string" },
+        "logTypeId": { "type": "string" },
+        "sourceIds": { "$ref": "#/$defs/strings" }
+      },
+      "required": [ "tableName", "connector", "classification", "category", "description", "recommendedTier", "recommendedRetentionDays" ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "alias": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "updatedAt": { "$ref": "#/$defs/dateTime" },
+    "connectors": {
+      "type": "object",
+      "description": "Connector name → decision. The server refuses names that are not a connector of the Log Baseline (classifications or shared-table sources) or of the custom classifications.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "state": { "enum": [ "in-use", "not-in-use" ] },
+          "note": { "type": "string", "maxLength": 500 },
+          "decidedAt": { "$ref": "#/$defs/dateTime" }
+        },
+        "required": [ "state", "decidedAt" ],
+        "additionalProperties": false
+      }
+    },
+    "customClassifications": {
+      "type": "array",
+      "description": "Records that replace the baseline record with the same tableName (case-insensitive) or add a table (typically a _CL table).",
+      "items": { "$ref": "#/$defs/classification" }
+    },
+    "expectedSources": {
+      "type": "object",
+      "description": "Table name, or shared-table source key (Table:sourceId) → how many log sources (computers, subscriptions, devices) should send to it. The table must be one whose sources are counted (LogPriority.Core.Inventory.SourceDimensions) and dimension one of its dimensions. A covered table earns reporting / count of its points (at most all).",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_]+(:[a-z0-9-]+)?$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "dimension": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "count": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+          "note": { "type": "string", "maxLength": 500 },
+          "decidedAt": { "$ref": "#/$defs/dateTime" }
+        },
+        "required": [ "dimension", "count", "decidedAt" ],
+        "additionalProperties": false
+      }
+    },
+    "dismissed": {
+      "type": "array",
+      "description": "Dismissed recommendations: kept in assessment.json with dismissed { reason, at } and hidden by default.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Recommendation id" },
+          "reason": { "type": "string", "maxLength": 500 },
+          "at": { "$ref": "#/$defs/dateTime" }
+        },
+        "required": [ "id", "reason", "at" ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [ "schemaVersion", "alias", "updatedAt", "connectors", "customClassifications", "dismissed" ],
+  "additionalProperties": false
+}

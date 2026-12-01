@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "description": "Log Source Prioritization's own bridge between the Log Baseline's ATT&CK data component names ('Data source: Component', from before ATT&CK v18) and the names in attack/enterprise-attack.json. A baseline name matches on the part after the colon; these are the exceptions. Neither the Log Baseline nor MITRE ATT&CK.",
+  "aliases": {
+    "User Account: Authentication": "User Account Authentication",
+    "File: File Metadata Access": "File Metadata"
+  }
+}

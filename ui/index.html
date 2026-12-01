@@ -1,0 +1,2032 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log Source Prioritization</title>
+  <link rel="icon" href="/ui/brand/img/favicon.svg" type="image/svg+xml">
+  <!-- Sets data-theme before the first paint (no flash of the other theme). -->
+  <script src="/ui/theme.js"></script>
+  <link rel="stylesheet" href="/ui/brand/cerberus-tokens.css">
+  <link rel="stylesheet" href="/ui/brand/logpriority-theme.css">
+  <link rel="stylesheet" href="/ui/brand/logpriority-theme-light.css">
+  <link rel="stylesheet" href="/ui/styles.css">
+  <!-- Pinned local copies, no CDN at runtime: customer data never leaves the machine.
+       Alpine is deferred, so it starts after app.js has registered the component (alpine:init). -->
+  <script defer src="/ui/vendor/alpine-3.14.9.min.js"></script>
+  <script src="/ui/vendor/echarts-5.6.0.min.js"></script>
+  <script src="/ui/vendor/lucide-1.52.0.min.js"></script>
+  <script src="/ui/brand/echarts-cerberus.js"></script>
+  <script src="/ui/charts.js"></script>
+  <script src="/ui/views.js"></script>
+  <script src="/ui/profiles.js"></script>
+  <script src="/ui/attack.js"></script>
+  <script src="/ui/attack-png.js"></script>
+  <script src="/ui/app.js"></script>
+</head>
+<body x-data="app">
+<div class="rh-app">
+
+  <!-- ============================================================ SIDEBAR (Watch Console) -->
+  <aside class="rh-sidebar">
+    <div class="rh-brand">
+      <img src="/ui/brand/img/favicon.svg" alt="">
+      <div>
+        <div class="rh-brand-name">Log Source Prioritization</div>
+      </div>
+    </div>
+    <nav class="rh-nav" aria-label="Views">
+      <template x-if="tenants.length">
+        <div class="rh-nav">
+          <div class="rh-nav-group">Assess</div>
+          <a class="rh-nav-item" href="#/coverage" :class="{ 'is-active': route.view === 'coverage' }"
+             :aria-current="route.view === 'coverage' ? 'page' : null"><i x-icon="'layout-dashboard'"></i>Coverage</a>
+          <a class="rh-nav-item" href="#/recommendations" :class="{ 'is-active': route.view === 'recommendations' }"
+             :aria-current="route.view === 'recommendations' ? 'page' : null"><i x-icon="'list-ordered'"></i>Recommendations
+            <span class="rh-nav-badge is-crit" x-show="p1Count" x-text="p1Count" :title="`${p1Count} P1 recommendation${p1Count === 1 ? '' : 's'}`"></span></a>
+          <a class="rh-nav-item" href="#/tables" :class="{ 'is-active': route.view === 'tables' }"
+             :aria-current="route.view === 'tables' ? 'page' : null"><i x-icon="'table'"></i>Tables</a>
+          <a class="rh-nav-item" href="#/attack" :class="{ 'is-active': route.view === 'attack' }"
+             :aria-current="route.view === 'attack' ? 'page' : null"><i x-icon="'layout-grid'"></i>ATT&amp;CK</a>
+          <div class="rh-nav-group">Configure</div>
+          <a class="rh-nav-item" href="#/sources" :class="{ 'is-active': route.view === 'sources' }"
+             :aria-current="route.view === 'sources' ? 'page' : null"><i x-icon="'plug'"></i>Sources
+            <span class="rh-nav-badge" x-show="questionCount" x-text="questionCount" :title="`${questionCount} open question${questionCount === 1 ? '' : 's'}`"></span></a>
+          <a class="rh-nav-item" href="#/baseline" :class="{ 'is-active': route.view === 'baseline' }"
+             :aria-current="route.view === 'baseline' ? 'page' : null"><i x-icon="'book-open'"></i>Baseline</a>
+          <a class="rh-nav-item" href="#/profiles" :class="{ 'is-active': route.view === 'profiles' }"
+             :aria-current="route.view === 'profiles' ? 'page' : null"><i x-icon="'sliders-horizontal'"></i>Profiles
+            <span class="rh-nav-badge" x-show="profileDirty" title="Unsaved profile changes">•</span></a>
+          <div class="rh-nav-group">Pipeline</div>
+          <a class="rh-nav-item" href="#/data" :class="{ 'is-active': route.view === 'data' }"
+             :aria-current="route.view === 'data' ? 'page' : null"><i x-icon="'database-zap'"></i>Data
+            <span class="rh-nav-pulse" x-show="jobRunning" aria-hidden="true"></span>
+</a>
+          <a class="rh-nav-item" href="#/settings" :class="{ 'is-active': route.view === 'settings' }"
+             :aria-current="route.view === 'settings' ? 'page' : null"><i x-icon="'settings'"></i>Settings</a>
+          <span class="rh-sr-only" role="status" x-text="jobRunning && job ? `${jobLabel(job.kind)} is running` : ''"></span>
+        </div>
+      </template>
+    </nav>
+    <div class="rh-side-foot">
+      <div class="rh-tenant">
+        <span class="rh-tenant-label">Tenant</span>
+        <label class="rh-select" x-show="tenants.length">
+          <select x-ref="tenantSelect" aria-label="Tenant" :title="tenantName" @change="loadTenant($event.target.value)">
+            <template x-for="t in tenants" :key="t.alias">
+              <option :value="t.alias" x-text="t.demo ? `${t.displayName} (demo)` : t.displayName" :selected="t.alias === tenant"></option>
+            </template>
+          </select>
+        </label>
+        <span class="rh-tenant-id" x-show="tenantIdLine" x-text="tenantIdLine"></span>
+        <a class="rh-btn rh-btn--ghost rh-btn--sm rh-add-tenant" href="#/setup" @click.prevent="startNewTenant()"
+           :aria-current="route.view === 'setup' ? 'page' : null"><i x-icon="'plus'"></i>Add tenant</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="rh-main">
+    <!-- ============================================================ TOPBAR -->
+    <header class="rh-topbar">
+      <div class="rh-topbar-l">
+        <h1 class="rh-h1" x-text="viewTitle"></h1>
+        <template x-if="route.view === 'setup'">
+          <ol class="rh-stepper" aria-label="Setup steps">
+            <template x-for="(s, i) in setupSteps" :key="s.key">
+              <li class="rh-stepper-item" :class="stepState(i)" :aria-current="i === setupIndex ? 'step' : null">
+                <template x-if="stepHref(i)">
+                  <a :href="stepHref(i)" class="rh-stepper-link"><span class="rh-stepper-num"><i x-icon="'check'"></i></span><span class="rh-stepper-label" x-text="s.label"></span></a>
+                </template>
+                <template x-if="!stepHref(i)">
+                  <span class="rh-stepper-link"><span class="rh-stepper-num"><template x-if="i < setupIndex"><i x-icon="'check'"></i></template><span x-show="i >= setupIndex" x-text="i + 1"></span></span><span class="rh-stepper-label" x-text="s.label"></span></span>
+                </template>
+                <span class="rh-sr-only" x-text="i < setupIndex ? '(done)' : i === setupIndex ? '(current step)' : ''"></span>
+              </li>
+            </template>
+          </ol>
+        </template>
+        <span class="rh-chip is-empty" x-show="isDemo && route.view !== 'setup'" x-cloak><i x-icon="'flask-conical'"></i>Demo data</span>
+        <span class="rh-chip tone-neutral" x-show="dataAge" x-cloak title="When the inventory was last collected">Collected <span class="rh-mono" x-text="dataAge"></span></span>
+      </div>
+      <div class="rh-topbar-r">
+        <!-- Unsaved applicability decisions (Sources, Questions): the Save pattern. -->
+        <div class="save-bar" x-show="pendingCount && route.view !== 'setup'" x-cloak>
+          <span class="rh-small" x-text="`${pendingCount} unsaved decision${pendingCount === 1 ? '' : 's'}`"></span>
+          <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="saveState.busy" @click="discardPending()">Discard</button>
+          <button type="button" class="rh-btn rh-btn--primary rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="savePending()"><i x-icon="'save'"></i><span x-text="saveState.busy ? 'Saving…' : 'Save and assess'"></span></button>
+        </div>
+        <!-- The report: rendered by the engine from the last assessment; open it to read or print as PDF, or download the file. -->
+        <div class="report-actions" x-show="reportUrl" x-cloak>
+          <a class="rh-btn rh-btn--ghost rh-btn--sm" :href="reportUrl" target="_blank" rel="noopener"
+             :title="pendingCount ? 'Report of the last assessment; your unsaved decisions are not in it' : 'Coverage, ATT&CK overview and sources of the last assessment, to read or print as PDF'"><i x-icon="'file-text'"></i>Report</a>
+          <a class="rh-btn rh-btn--ghost rh-btn--sm" :href="reportUrl && `${reportUrl}?download=1`" download
+             title="Download the report as an HTML file" aria-label="Download the report"><i x-icon="'download'"></i></a>
+        </div>
+        <!-- Update check (lsp-release): a quiet hint, never an automatic update. -->
+        <template x-if="appInfo?.update">
+          <a class="rh-chip tone-info rh-update-chip" href="#/settings" :title="`Log Source Prioritization ${appInfo.update.latest} is available; you run ${appInfo.update.current}. Settings shows how to upgrade.`">
+            <i x-icon="'circle-arrow-up'"></i><span x-text="`Version ${appInfo.update.latest} available`"></span></a>
+        </template>
+      </div>
+    </header>
+
+    <div class="rh-content">
+    <div class="rh-banner is-demo" x-show="isDemo && route.view !== 'setup'" x-cloak role="status"><i x-icon="'flask-conical'"></i>
+      <div>Demo data — not from a real tenant<span x-show="isReadOnly">, read-only</span>. <a href="#/setup" @click.prevent="startNewTenant()">Connect your own tenant</a></div></div>
+    <!-- The last sign-in or consent result; the wizard shows it inside its sign-in step instead. -->
+    <template x-if="signInNotice && route.view !== 'setup'">
+      <div class="rh-banner" :class="signInNotice.ok ? 'is-info' : 'is-crit'" role="status">
+        <i x-icon="signInNotice.ok ? 'log-in' : 'octagon-x'"></i>
+        <div>
+          <template x-if="signInNotice.ok"><div x-text="signInNotice.message"></div></template>
+          <template x-if="!signInNotice.ok">
+            <div><b>Sign-in failed</b>
+              <div class="rh-pre" x-text="signInNotice.hint ?? signInNotice.message"></div>
+              <div class="rh-small rh-mono rh-mt-xs" x-show="signInNotice.hint" x-text="signInNotice.message"></div>
+              <div class="rh-small rh-mt-xs">
+                <span class="rh-mono" x-show="signInNotice.code" x-text="signInNotice.code"></span><span x-show="signInNotice.correlationId"> · correlation ID <span class="rh-mono" x-text="signInNotice.correlationId"></span></span>
+                <span x-show="signInNotice.code || signInNotice.correlationId"> · </span><a :href="docsUrl('troubleshooting/#sign-in-errors')" target="_blank" rel="noopener">Troubleshooting</a></div></div>
+          </template>
+        </div>
+        <button type="button" class="rh-link rh-link--quiet" @click="signInNotice = null" aria-label="Dismiss"><i x-icon="'x'"></i></button>
+      </div>
+    </template>
+    <div class="rh-banner is-warn" x-show="signedOut && docs.inventory && ['coverage', 'data'].includes(route.view)" x-cloak role="status"><i x-icon="'log-out'"></i>
+      <div>Signed out. Sign in to collect new data; existing results stay available.
+        <button type="button" class="rh-link" @click="signIn(tenant, 'data')">Sign in</button></div></div>
+    <div class="rh-banner is-warn" x-show="needsReconnect && ['coverage', 'data', 'settings'].includes(route.view)" x-cloak role="status"><i x-icon="'plug'"></i>
+      <div>This tenant has a sign-in this version does not support. Connect it again, with your own
+        app registration or with Microsoft's apps; the collected data and your decisions stay.
+        <button type="button" class="rh-link" @click="reconnectTenant()">Connect again</button></div></div>
+    <div class="rh-banner is-crit" x-show="error" x-cloak role="alert"><i x-icon="'octagon-x'"></i><div x-text="error"></div></div>
+    <div class="rh-empty" x-show="loading"><strong>Loading</strong>Reading the tenant's files.</div>
+    <template x-if="!loading && !error && !tenant && !['setup', 'settings'].includes(route.view)">
+      <section class="rh-panel"><div class="rh-eyebrow">Get started</div><div class="rh-empty"><strong>No tenant connected yet.</strong>
+        <a class="rh-btn rh-btn--primary rh-mt" href="#/setup" @click.prevent="startNewTenant()"><i x-icon="'plug'"></i>Connect a tenant</a></div></section>
+    </template>
+
+    <!-- ============================================================ ASSESS AND CONFIGURE VIEWS (lsp-ui)
+         Everything here renders inventory, applicability, assessment and /api/baseline; no coverage maths. -->
+    <template x-if="!loading && tenant && needsInventory && !docs.inventory">
+      <section class="rh-panel"><div class="rh-eyebrow" x-text="viewTitle"></div><div class="rh-empty"><strong>No data collected yet.</strong>
+        <span x-text="tenantInfo?.setupStep && tenantInfo.setupStep !== 'done' ? 'Continue the setup to collect the tables and their activity from the tenant.' : 'Collect from the tenant to see its tables and their activity.'"></span>
+        <div class="rh-mt">
+          <template x-if="tenantInfo?.setupStep && tenantInfo.setupStep !== 'done'">
+            <a class="rh-btn rh-btn--secondary" :href="`#/setup/${tenantInfo.setupStep}`" @click="setup.alias = tenant"><i x-icon="'arrow-right'"></i>Continue setup</a>
+          </template>
+          <template x-if="!isOffline && (!tenantInfo?.setupStep || tenantInfo.setupStep === 'done')">
+            <button type="button" class="rh-btn rh-btn--secondary" :disabled="isOffline || jobRunning" @click="collectNow()"><i x-icon="'refresh-cw'"></i>Collect now</button>
+          </template>
+        </div></div></section>
+    </template>
+    <template x-if="!loading && tenant && needsInventory && docs.inventory && !docs.assessment">
+      <section class="rh-panel"><div class="rh-eyebrow" x-text="viewTitle"></div><div class="rh-empty"><strong>Not assessed yet.</strong>
+        The inventory is collected; the assessment compares it with the Log Baseline. It needs no sign-in.
+        <div class="rh-mt"><button type="button" class="rh-btn rh-btn--secondary" :disabled="jobRunning || isReadOnly" @click="go('#/data'); startJob('assess')"><i x-icon="'play'"></i>Assess now</button></div>
+      </div></section>
+    </template>
+
+    <!-- An assessment from before log sources were counted (no summary.sources): the Log sources block and the
+         expected numbers only appear after a new collect and assess. -->
+    <template x-if="!loading && tenant && ['coverage', 'tables'].includes(route.view) && docs.assessment && !docs.assessment.summary?.sources">
+      <div class="rh-banner is-info" role="status"><i x-icon="'unplug'"></i>
+        <div>This assessment was made by an earlier version. Collect again to count the log sources of tables that collect from many
+          computers, subscriptions or devices; then open such a table here to set how many you expect.
+          <button type="button" class="rh-link" x-show="!isReadOnly && !isOffline" :disabled="jobRunning" @click="collectNow()">Collect and assess</button></div></div>
+    </template>
+
+    <!-- Result of a save (decision, dismissal, classification): shown on the view where it was made. -->
+    <template x-if="['recommendations', 'tables', 'sources'].includes(route.view) && docs.assessment && (saveState.message || saveState.error)">
+      <div class="rh-stack-sm" aria-live="polite">
+        <div class="rh-banner is-info" x-show="saveState.message" role="status"><i x-icon="saveState.assessing ? 'refresh-cw' : 'check'"></i><div x-text="saveState.message"></div></div>
+        <div class="rh-banner is-crit" x-show="saveState.error" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="saveState.error"></div></div>
+      </div>
+    </template>
+
+    <!-- ============================================================ COVERAGE (#/coverage) -->
+    <template x-if="!loading && tenant && route.view === 'coverage' && assessment">
+      <div class="rh-view">
+        <p class="rh-small rh-view-intro">
+          <span x-text="`Assessed ${fmtLocal(assessment.assessedAt)}`" :title="fmtUtc(assessment.assessedAt)"></span>
+          <span x-text="` · inventory of ${fmtLocal(assessment.inputs.inventoryCollectedAt)} · activity window ${assessment.inputs.activityDays} days, recent ${assessment.inputs.recentDays} days`"></span></p>
+
+        <section class="rh-tiles cov-tiles" aria-label="Coverage at a glance">
+          <template x-for="t in coverageTiles" :key="t.key">
+            <div>
+              <template x-if="t.href">
+                <a class="rh-tile" :href="t.href">
+                  <span class="rh-tile-icon" :class="t.tone"><i x-icon="t.icon"></i></span>
+                  <div class="rh-tile-value" x-text="t.value"></div>
+                  <div class="rh-tile-label" x-text="t.label"></div>
+                  <div class="rh-tile-sub" x-text="t.sub"></div>
+                </a>
+              </template>
+              <template x-if="!t.href">
+                <div class="rh-tile">
+                  <div class="tile-head">
+                    <span class="rh-tile-icon" :class="t.tone"><i x-icon="t.icon"></i></span>
+                    <button type="button" class="rh-link rh-link--quiet" :aria-expanded="indexHelp" aria-controls="index-help" @click="indexHelp = !indexHelp"><i x-icon="'info'"></i>What is this?</button>
+                  </div>
+                  <div class="rh-tile-value" x-text="t.value"></div>
+                  <div class="rh-tile-label" x-text="t.label"></div>
+                  <div class="rh-tile-sub" x-text="t.sub"></div>
+                  <p class="tile-help" id="index-help" x-show="indexHelp">An index, not a score out of 100: the share of applicable primary tables that are covered,
+                    each weighed by its value rule (C1 and C2 count 30, C3 and C4 25, C5 20, C6 to C8 15). Log Source Prioritization's own weights,
+                    to be calibrated; <a :href="docsUrl('methodology/')" target="_blank" rel="noopener">methodology</a>.</p>
+                </div>
+              </template>
+            </div>
+          </template>
+        </section>
+
+        <div class="cov-charts">
+          <section class="rh-panel">
+            <div class="rh-panel-head"><div>
+              <div class="rh-eyebrow">Baseline layers</div><h2 class="rh-h2">Coverage per layer</h2>
+              <div class="rh-panel-sub">The tables of each layer by status; the Log Baseline's layers are cumulative<span x-show="summary.layers.profile">, your profile's layer stands on its own</span>.
+                Coverage counts the tables of connectors in use or expected. Select a segment to list its tables.</div>
+            </div></div>
+            <div id="chart-layers" class="rh-chart cov-chart-layers"></div>
+            <details class="plan-batch chart-twin">
+              <summary><i x-icon="'chevron-right'"></i>The same figures as a table</summary>
+              <div class="rh-table-wrap"><table class="rh-table">
+                <thead><tr><th>Layer</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th>
+                  <th class="is-num">Not measured</th><th class="is-num">To confirm</th><th class="is-num">Not applicable</th><th class="is-num">Unknown</th><th class="is-num">Tables</th></tr></thead>
+                <tbody><template x-for="r in layerRows" :key="r.key"><tr>
+                  <td class="is-primary" x-text="r.label"></td><td class="is-num" x-text="r.raw.covered"></td><td class="is-num" x-text="r.raw.stale"></td><td class="is-num" x-text="r.raw.notCollected"></td>
+                  <td class="is-num" x-text="r.raw.applicable"></td><td class="is-num" x-text="r.raw.applicable ? pctText(r.raw.percent) : '—'"></td><td class="is-num" x-text="r.raw.notMeasured"></td>
+                  <td class="is-num" x-text="r.raw.needsConfirmation"></td><td class="is-num" x-text="r.raw.notApplicable"></td><td class="is-num" x-text="r.raw.unknown"></td><td class="is-num" x-text="r.raw.total"></td></tr></template></tbody>
+              </table></div>
+            </details>
+          </section>
+
+          <section class="rh-panel">
+            <div class="rh-panel-head"><div>
+              <div class="rh-eyebrow">Domains</div><h2 class="rh-h2">Coverage per domain</h2>
+              <div class="rh-panel-sub">Primary tables and shared-table sources of connectors in use or expected, per taxonomy domain of the Log Baseline.</div>
+            </div></div>
+            <div id="chart-domains" class="rh-chart cov-chart-domains"></div>
+            <details class="plan-batch chart-twin">
+              <summary><i x-icon="'chevron-right'"></i>The same figures as a table</summary>
+              <div class="rh-table-wrap"><table class="rh-table">
+                <thead><tr><th>Domain</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th><th class="is-num">Not measured</th><th class="is-num">Connectors with gaps</th></tr></thead>
+                <tbody><template x-for="d in summary.domains" :key="d.id"><tr>
+                  <td class="is-primary"><a :href="`#/tables/domain=${d.id}&counted=1`" x-text="d.label"></a></td><td class="is-num" x-text="d.covered"></td><td class="is-num" x-text="d.stale"></td><td class="is-num" x-text="d.notCollected"></td>
+                  <td class="is-num" x-text="d.applicable"></td><td class="is-num" x-text="d.applicable ? pctText(d.percent) : 'no applicable sources'"></td><td class="is-num" x-text="d.notMeasured"></td><td class="is-num" x-text="d.connectorsWithGaps"></td></tr></template></tbody>
+              </table></div>
+            </details>
+          </section>
+        </div>
+
+        <section class="rh-panel">
+          <div class="rh-panel-head"><div>
+            <div class="rh-eyebrow">Value rules</div><h2 class="rh-h2">Coverage per value rule</h2>
+            <div class="rh-panel-sub">The baseline's security value of a table, C1 to C8 (primary). Gaps in C1 to C3 weigh more than gaps in C6 to C8.</div>
+            <div class="rh-legend cov-legend" aria-hidden="true"><span><i class="rh-sw st-active"></i>Active</span><span><i class="rh-sw st-stale"></i>Stale</span><span><i class="rh-sw st-missing"></i>Not collected</span><span><i class="rh-sw st-unmeasured"></i>Not measured</span></div>
+          </div></div>
+          <div class="cov-rules cov-rules--rules">
+            <template x-for="r in summary.valueRules" :key="r.rule">
+              <a class="cov-rule" :href="`#/tables/rule=${r.rule}&counted=1`" :title="`${r.rule}: ${ruleMeaning(r.rule)}`">
+                <span class="cov-rule-head"><span class="cov-rule-name" x-text="r.rule"></span><span class="cov-rule-text" x-text="ruleMeaning(r.rule)"></span></span>
+                <span class="cov-rule-count" x-text="coverageText(r) + (r.stale ? ` · ${r.stale} stale` : '')"></span>
+                <span class="rh-meter" role="img" :aria-label="`${r.rule}: ${coverageText(r)}`">
+                  <template x-for="p in meterParts(r)" :key="p.cls"><span :class="p.cls" :style="`width: ${p.width}`"></span></template>
+                </span>
+              </a>
+            </template>
+          </div>
+        </section>
+
+          <section class="rh-panel">
+            <div class="rh-panel-head"><div>
+              <div class="rh-eyebrow">Recommendations</div><h2 class="rh-h2">Top 5</h2>
+              <div class="rh-panel-sub">Ranked by Log Source Prioritization's score; every factor is listed with the recommendation.</div>
+            </div><div class="rh-tools"><a class="rh-btn rh-btn--ghost rh-btn--sm" href="#/recommendations">See all<i x-icon="'arrow-right'"></i></a></div></div>
+            <ol class="rec-list cov-top">
+              <template x-for="r in topRecommendations" :key="r.id">
+                <li class="rec-item">
+                  <div class="rec-score"><span class="rh-prio" :class="`is-${r.priority.toLowerCase()}`" x-text="r.priority"></span><span class="rh-small" x-text="`${r.score} pts`"></span></div>
+                  <div class="rec-body">
+                    <div class="rec-head"><span class="rh-tag"><span x-text="kindLook(r.kind).text"></span></span><span class="rec-connector" x-text="r.connector"></span></div>
+                    <p class="rec-action" x-text="r.action"></p>
+                  </div>
+                  <div class="rec-tools"><a class="rh-link" :href="`#/recommendations/id=${r.id}`">Why this rank</a></div>
+                </li>
+              </template>
+            </ol>
+            <div class="rh-empty" x-show="!topRecommendations.length"><strong>No open recommendations.</strong></div>
+          </section>
+
+        <section class="rh-panel rh-panel--flush">
+          <div class="rh-panel-head" style="padding: 20px 20px 0"><div>
+            <div class="rh-eyebrow">MITRE ATT&amp;CK</div><h2 class="rh-h2">Data components <a class="rh-link" style="font-size: 13px; margin-left: 8px" href="#/attack" x-show="assessment.techniques">Techniques they cover →</a></h2>
+            <div class="rh-panel-sub" x-text="`${ofText(summary.attack.covered, summary.attack.applicable, summary.attack.percent)} of the components your applicable primary tables can provide are covered. The Log Baseline names ${summary.attack.total} components in all; the rest belong to tables of connectors that are not in use or expected.`"></div>
+          </div></div>
+          <div class="rh-banner is-info" style="margin: 12px 20px 0" x-show="!summary.attack.components">
+            <i x-icon="'info'"></i><div>This assessment was made by an earlier version: assess again (Data → Assess again) to list every component.</div></div>
+          <div class="rh-line" style="padding: 12px 20px" x-show="summary.attack.components">
+            <div class="rh-seg" role="group" aria-label="Show components">
+              <template x-for="f in attackFilters" :key="f.key">
+                <button type="button" :aria-pressed="attackFilter === f.key" @click="attackFilter = f.key" x-text="`${f.text} (${f.n})`"></button></template>
+            </div>
+          </div>
+          <div class="rh-table-wrap"><table class="rh-table attack-table">
+            <thead><tr><th>Data component</th><th>State</th><th>Covered by</th><th>Not collected, would cover it</th></tr></thead>
+            <template x-for="g in attackGroups" :key="g.source">
+              <tbody>
+                <tr class="attack-source"><th colspan="4" scope="rowgroup" x-text="g.source"></th></tr>
+                <template x-for="c in g.items" :key="c.component">
+                  <tr>
+                    <td class="is-primary" x-text="attackName(c)" :title="c.component"></td>
+                    <td><span class="rh-st" :class="attackLook(c.status).cls"><i x-icon="attackLook(c.status).icon"></i><span x-text="attackLook(c.status).text"></span></span></td>
+                    <td><div class="tbl-chips"><template x-for="t in c.coveredBy" :key="t">
+                      <a class="tbl-chip" :href="tableLink(t) ?? '#/tables'" x-text="t"></a></template></div>
+                      <span class="rh-small" x-show="!c.coveredBy.length">—</span></td>
+                    <td>
+                      <div class="tbl-chips" x-show="c.missing.length || c.notMeasured.length">
+                        <template x-for="t in c.missing" :key="t"><a class="tbl-chip" :href="tableLink(t) ?? '#/tables'" x-text="t"></a></template>
+                        <template x-for="t in c.notMeasured" :key="t"><a class="tbl-chip" :href="tableLink(t) ?? '#/tables'" :title="'Not measured'" x-text="`${t} (not measured)`"></a></template>
+                      </div>
+                      <template x-if="c.status === 'not-applicable'">
+                        <span class="rh-small" x-text="`${c.catalogTables} table${c.catalogTables === 1 ? '' : 's'} in the Log Baseline, none of a connector in use or expected; for example ${c.candidates.map(t => connectorOf(t) ? `${t} (${connectorOf(t)})` : t).join(', ')}.`"></span>
+                      </template>
+                      <span class="rh-small" x-show="c.status !== 'not-applicable' && !c.missing.length && !c.notMeasured.length">—</span>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </template>
+          </table></div>
+          <p class="rh-small" style="padding: 12px 20px 20px">The mapping of tables to ATT&amp;CK data components is the Log Baseline's. Most tables map to one or two
+            components and some to none, so this is a coarse view of visibility, not a measure of detection coverage. Not applicable usually means the
+            connector is not in use: mark connectors in <a href="#/sources">Sources</a> to bring their tables into scope.</p>
+        </section>
+
+        <footer class="attrib">
+          <span><i x-icon="'book-open'"></i></span>
+          <span>Baseline: <a :href="baselineRepoUrl" target="_blank" rel="noopener" x-text="attributionLine"></a>, revision <span class="rh-mono" x-text="baselineRevision.slice(0, 7)"></span>
+            · <a :href="ccByUrl" target="_blank" rel="noopener">License</a> · <a href="#/baseline">About the baseline</a></span>
+          <p x-text="`${baselineCaveat} Statuses, coverage and priorities are Log Source Prioritization's own logic, not the baseline author's.`"></p>
+          <p x-show="profileLine"><i x-icon="'sliders-horizontal'"></i> <span x-text="profileLine"></span>. <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">The profile</a></p>
+        </footer>
+      </div>
+    </template>
+
+    <!-- ============================================================ RECOMMENDATIONS (#/recommendations) -->
+    <template x-if="!loading && tenant && route.view === 'recommendations' && assessment">
+      <div class="rh-view">
+        <section class="rh-panel rh-form">
+          <div class="rh-tabs" role="tablist" aria-label="Recommendation lists">
+            <button type="button" role="tab" :aria-selected="recView.tab === 'security'" @click="recView.tab = 'security'"><i x-icon="'shield'"></i>Security
+              <span class="rh-nav-badge" x-text="summary.recommendations.p1 + summary.recommendations.p2 + summary.recommendations.p3"></span></button>
+            <button type="button" role="tab" :aria-selected="recView.tab === 'cost'" @click="recView.tab = 'cost'"><i x-icon="'coins'"></i>Cost
+              <span class="rh-nav-badge" x-text="assessment.costCandidates.length"></span></button>
+            <button type="button" role="tab" :aria-selected="recView.tab === 'questions'" @click="recView.tab = 'questions'"><i x-icon="'message-circle-question-mark'"></i>Questions
+              <span class="rh-nav-badge" x-text="assessment.questions.length"></span></button>
+          </div>
+
+          <!-- Security -->
+          <template x-if="recView.tab === 'security'">
+            <div class="rh-form">
+              <div class="filter-bar" role="search">
+                <label class="rh-search"><i x-icon="'search'"></i><input type="search" x-model="recView.text" placeholder="Connector, table or text" aria-label="Search recommendations"></label>
+                <label class="rh-select"><select x-model="recView.priority" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select></label>
+                <label class="rh-select"><select x-model="recView.kind" aria-label="Kind"><option value="">All kinds</option>
+                  <template x-for="k in recKinds" :key="k.key"><option :value="k.key" x-text="k.text"></option></template></select></label>
+                <label class="rh-select"><select x-model="recView.domain" aria-label="Domain"><option value="">All domains</option>
+                  <template x-for="d in recDomains" :key="d.id"><option :value="d.id" x-text="d.label"></option></template></select></label>
+                <div class="filter-end">
+                  <label class="rh-check" x-show="dismissedCount"><input type="checkbox" x-model="recView.showDismissed"><span x-text="`Show dismissed (${dismissedCount})`"></span></label>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportRecommendations()"><i x-icon="'download'"></i>CSV</button>
+                </div>
+              </div>
+              <p class="rh-small" x-text="`${filteredRecs.length} shown. Ranked by score: P1 from 70 points, P2 from 45. The weights are Log Source Prioritization's starting values, not part of the baseline.`"></p>
+              <p class="rh-small" x-show="writeNote" x-text="writeNote"></p>
+              <ol class="rec-list">
+                <template x-for="r in filteredRecs" :key="r.id">
+                  <li class="rec-item" :class="{ 'is-dismissed': r.dismissed }">
+                    <div class="rec-score"><span class="rh-prio" :class="`is-${r.priority.toLowerCase()}`" x-text="r.priority"></span><span class="rh-small" x-text="`${r.score} pts`"></span></div>
+                    <div class="rec-body">
+                      <div class="rec-head">
+                        <span class="rh-tag" x-text="kindLook(r.kind).text"></span>
+                        <span class="rec-connector" x-text="r.connector"></span>
+                        <span class="rh-small" x-text="domainLabel(r.domainId)"></span>
+                        <span class="rh-st is-not-applicable" x-show="r.dismissed"><i x-icon="'eye-off'"></i>Dismissed</span>
+                      </div>
+                      <p class="rec-action" x-text="r.action"></p>
+                      <div class="tbl-chips">
+                        <template x-for="t in r.tables" :key="t">
+                          <span><template x-if="!t.includes(':')"><a class="tbl-chip" :href="`#/tables/table=${encodeURIComponent(t)}`" x-text="t"></a></template>
+                            <template x-if="t.includes(':')"><span class="tbl-chip" x-text="t"></span></template></span>
+                        </template>
+                      </div>
+                      <div class="rec-meta">
+                        <span x-show="r.valueRule" x-text="`Value ${r.valueRule}`" :title="ruleMeaning(r.valueRule)"></span>
+                        <span x-show="r.layer" x-text="`${layerLabel(r.layer)} layer`"></span>
+                        <span x-show="r.tier" x-text="`Baseline tier ${tierLabel(r.tier)}`"></span>
+                        <span x-show="r.retentionDays" x-text="`Retention ${r.retentionDays} days`"></span>
+                      </div>
+                      <div class="rh-small" x-show="r.dismissed" x-text="r.dismissed && `Dismissed ${fmtLocal(r.dismissed.at)}: ${r.dismissed.reason}`"></div>
+                    </div>
+                    <div class="rec-tools">
+                      <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :aria-expanded="!!recView.open[r.id]" :aria-controls="`why-${r.id}`" @click="toggleRec(r.id)">
+                        <i x-icon="recView.open[r.id] ? 'chevron-down' : 'chevron-right'"></i>Why this rank</button>
+                      <template x-if="!r.dismissed"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="startDismiss(r)"><i x-icon="'eye-off'"></i>Dismiss</button></template>
+                      <template x-if="r.dismissed"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="restoreRec(r)"><i x-icon="'undo-2'"></i>Restore</button></template>
+                    </div>
+                    <dl class="rec-factors" :id="`why-${r.id}`" x-show="recView.open[r.id]">
+                      <template x-for="f in r.factors" :key="f.label"><div style="display: contents"><dt x-text="`${f.points > 0 ? '+' : ''}${f.points}`"></dt><dd x-text="f.label"></dd></div></template>
+                      <dt class="is-total" x-text="r.score"></dt><dd class="is-total" x-text="`Score · ${r.priority}`"></dd>
+                    </dl>
+                    <form class="rec-dismiss rh-form" x-show="recView.dismissing === r.id" @submit.prevent="confirmDismiss(r)">
+                      <label class="rh-form-field"><span class="rh-form-label">Why is this not a gap here? <span class="rh-small">· kept with the dismissal, at most 500 characters</span></span>
+                        <span class="rh-field" :class="{ 'is-invalid': recView.reasonError }"><input type="text" :id="`dismiss-${r.id}`" x-model="recView.reason" maxlength="500" placeholder="Accepted risk, see ticket SEC-12" autocomplete="off"></span>
+                        <span class="rh-form-error" x-show="recView.reasonError" x-text="recView.reasonError"></span></label>
+                      <div class="rh-line"><button type="submit" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="saveState.busy"><i x-icon="'eye-off'"></i>Dismiss</button>
+                        <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="recView.dismissing = null">Cancel</button></div>
+                    </form>
+                  </li>
+                </template>
+              </ol>
+              <div class="rh-empty" x-show="!filteredRecs.length"><strong>No recommendations match.</strong></div>
+            </div>
+          </template>
+
+          <!-- Cost -->
+          <template x-if="recView.tab === 'cost'">
+            <div class="rh-form">
+              <div class="rh-panel-head"><div><h2 class="rh-h2">Candidates for the data lake tier</h2>
+                <div class="rh-panel-sub" x-text="`Tables on the analytics tier that the baseline puts in the data lake (T3, T4), from ${assessment.inputs.costThresholdGb} billable GB in ${assessment.inputs.activityDays} days. Ordered by billable GB; never ranked with the security recommendations.`"></div></div>
+                <div class="rh-tools"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportCost()"><i x-icon="'download'"></i>CSV</button></div></div>
+              <div class="rh-table-wrap" x-show="assessment.costCandidates.length"><table class="rh-table">
+                <thead><tr><th>Table</th><th>Workspaces</th><th class="is-num" title="GB = 10^9 bytes, as Azure bills">Billable GB</th><th>Tier</th><th>Split</th><th>What to do</th></tr></thead>
+                <tbody><template x-for="c in assessment.costCandidates" :key="c.table"><tr>
+                  <td class="is-primary"><a class="rh-mono" :href="`#/tables/table=${encodeURIComponent(c.table)}`" x-text="c.table"></a><span class="cell-sub" x-text="c.connector"></span></td>
+                  <td class="rh-mono" x-text="c.workspaces.join(', ')"></td>
+                  <td class="is-num" x-text="fmtGb(c.billableGb)" title="GB = 10^9 bytes, as Azure bills"></td>
+                  <td><span x-text="tierLabel(c.tier)"></span><span class="arrow">→</span><span x-text="`${tierLabel(c.recommendedTier)} (${c.tierRule})`"></span></td>
+                  <td x-text="c.splitHints ? `${c.splitHints} suggestion${c.splitHints === 1 ? '' : 's'}` : '—'"></td>
+                  <td x-text="c.action"></td></tr></template></tbody>
+              </table></div>
+              <div class="rh-empty" x-show="!assessment.costCandidates.length"><strong>No candidates.</strong>No analytics table above the threshold is one the baseline puts in the data lake.</div>
+            </div>
+          </template>
+
+          <!-- Questions (the same pending decisions as Sources; the topbar saves them) -->
+          <template x-if="recView.tab === 'questions'">
+            <div class="rh-form">
+              <div><h2 class="rh-h2">Questions only you can answer</h2>
+                <div class="rh-panel-sub">Answers sharpen coverage: a connector in use turns its missing tables into gaps, one not in use leaves coverage and recommendations. Save with the button at the top.</div></div>
+              <p class="rh-small" x-show="isReadOnly" x-text="writeNote"></p>
+              <ul class="src-list">
+                <template x-for="q in assessment.questions" :key="q.connector">
+                  <li class="src-item" :class="{ 'is-pending': isPending(q.connector) }">
+                    <div class="src-body" style="padding-left: 14px; padding-top: 14px">
+                      <div class="rec-head"><span class="src-name" x-text="q.connector"></span>
+                        <span class="rh-st is-question"><i x-icon="'message-circle-question-mark'"></i><span x-text="q.kind === 'resource' ? 'Needs an Azure resource' : 'Unmatched rows'"></span></span>
+                        <span class="rh-st is-unsaved" x-show="isPending(q.connector)"><i x-icon="'pencil'"></i>Unsaved</span></div>
+                      <p class="rec-action" x-text="q.reason"></p>
+                      <div class="tbl-chips"><template x-for="t in q.tables" :key="t"><span class="tbl-chip" x-text="t"></span></template></div>
+                      <div class="src-decide">
+                        <div class="rh-seg" role="group" :aria-label="`Do you run ${q.connector}?`">
+                          <button type="button" data-state="validate" :aria-pressed="decisionOf(q.connector) === 'in-use'" :disabled="isReadOnly" @click="decide(q.connector, 'in-use')"><i x-icon="'check'"></i>In use</button>
+                          <button type="button" data-state="ignore" :aria-pressed="decisionOf(q.connector) === 'not-in-use'" :disabled="isReadOnly" @click="decide(q.connector, 'not-in-use')"><i x-icon="'circle-slash'"></i>Not in use</button>
+                          <button type="button" :aria-pressed="decisionOf(q.connector) === 'clear'" :disabled="isReadOnly" @click="decide(q.connector, 'clear')">No decision</button>
+                        </div>
+                        <a class="rh-link" :href="`#/sources/connector=${encodeURIComponent(q.connector)}`">In Sources<i x-icon="'arrow-right'"></i></a>
+                      </div>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+              <div class="rh-empty" x-show="!assessment.questions.length"><strong>No open questions.</strong></div>
+            </div>
+          </template>
+        </section>
+
+        <footer class="attrib">
+          <span>Baseline: <a :href="baselineRepoUrl" target="_blank" rel="noopener" x-text="attributionLine"></a> (<a :href="ccByUrl" target="_blank" rel="noopener">license</a>).
+            Priorities, scores and actions are Log Source Prioritization's own logic; the baseline supplies the classification.</span>
+          <p x-show="profileLine"><i x-icon="'sliders-horizontal'"></i> <span x-text="profileLine"></span>. <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">The profile</a></p>
+        </footer>
+      </div>
+    </template>
+
+    <!-- ============================================================ TABLES (#/tables) -->
+    <template x-if="!loading && tenant && route.view === 'tables' && assessment">
+      <div class="rh-view">
+        <section class="rh-panel rh-form">
+          <div class="filter-bar" role="search">
+            <label class="rh-search"><i x-icon="'search'"></i><input type="search" x-model="tableView.text" placeholder="Table, connector or keyword" aria-label="Search tables"></label>
+            <label class="rh-select"><select x-model="tableView.status" aria-label="Status"><option value="">All statuses</option>
+              <template x-for="o in facet('status')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.status"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.domain" aria-label="Domain"><option value="">All domains</option>
+              <template x-for="o in facet('domain')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.domain"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.layer" aria-label="Layer"><option value="">All layers</option>
+              <template x-for="o in facet('layer')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.layer"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.rule" aria-label="Value rule"><option value="">All value rules</option>
+              <template x-for="o in facet('rule')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.rule"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.applicability" aria-label="Connector applicability"><option value="">Any applicability</option>
+              <template x-for="o in facet('applicability')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.applicability"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.tier" aria-label="Tier"><option value="">All tiers</option>
+              <template x-for="o in facet('tier')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.tier"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.volume" aria-label="Baseline volume"><option value="">Any baseline volume</option>
+              <template x-for="o in facet('volume')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.volume"></option></template></select></label>
+            <label class="rh-select"><select x-model="tableView.finding" aria-label="Finding"><option value="">Any finding</option>
+              <template x-for="o in facet('finding')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.finding"></option></template></select></label>
+            <button type="button" class="rh-chip tone-info" x-show="tableView.counted" @click="tableView.counted = false" title="Only the tables that count in the domain and value-rule figures"><i x-icon="'x'"></i>Counted in coverage</button>
+            <div class="filter-end">
+              <span class="rh-small" x-text="`${filteredTables.length} of ${assessment.tables.length} tables`"></span>
+              <button type="button" class="rh-link" x-show="filtersActive" @click="clearTableFilters()">Clear filters</button>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportTables()"><i x-icon="'download'"></i>CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="tables-layout" :class="{ 'has-detail': selectedTable }">
+          <section class="rh-panel rh-panel--flush">
+            <div class="rh-table-wrap tables-grid">
+              <table class="rh-table">
+                <thead><tr>
+                  <th :aria-sort="ariaSort('name')"><button type="button" class="rh-sort" @click="sortTables('name')">Table<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('status')"><button type="button" class="rh-sort" @click="sortTables('status')">Status<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('layer')" x-show="!selectedTable"><button type="button" class="rh-sort" @click="sortTables('layer')">Layer<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('rule')" class="col-x"><button type="button" class="rh-sort" @click="sortTables('rule')">Value<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('domain')" x-show="!selectedTable"><button type="button" class="rh-sort" @click="sortTables('domain')">Domain<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('tier')" class="col-x"><button type="button" class="rh-sort" @click="sortTables('tier')">Tier → baseline<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('retention')" class="is-num col-x"><button type="button" class="rh-sort" @click="sortTables('retention')">Retention → baseline<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('gb')" class="is-num" x-show="!selectedTable"><button type="button" class="rh-sort" @click="sortTables('gb')" title="Billable GB in the activity window (GB = 10^9 bytes, as Azure bills), and below it the volume the Log Baseline expects for the table (its estimate, not a measurement)">Billable GB · baseline<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th :aria-sort="ariaSort('last')" class="col-x"><button type="button" class="rh-sort" @click="sortTables('last')">Last data<i x-icon="'arrow-up-down'"></i></button></th>
+                  <th x-show="!selectedTable">Findings</th>
+                </tr></thead>
+                <tbody>
+                  <template x-for="t in filteredTables.slice(0, tableView.limit)" :key="t.name">
+                    <tr :class="{ 'is-selected': tableView.selected === t.name }" tabindex="0" :aria-label="`${t.name}: ${statusLook(t.status).text}`"
+                        @click="selectTable(t.name)" @keydown.enter.prevent="selectTable(t.name)">
+                      <td class="is-primary"><span class="rh-mono" x-text="t.name"></span><span class="cell-sub" x-text="t.connector"></span></td>
+                      <td><span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span></td>
+                      <td x-show="!selectedTable"><span x-text="t.layer ? layerLabel(t.layer) : '—'"></span>
+                        <span class="cell-sub" x-show="t.inProfileLayer || t.profileAdded || t.profileChanges" x-text="[t.inProfileLayer ? 'in your profile' : null, t.profileAdded ? 'added by profile' : t.profileChanges ? 'changed by profile' : null].filter(Boolean).join(' · ')"></span></td>
+                      <td class="col-x" x-text="t.valueRule ?? '—'" :title="ruleMeaning(t.valueRule)"></td>
+                      <td x-show="!selectedTable" x-text="domainLabel(t.domainId)"></td>
+                      <td class="col-x"><span x-text="t.tier ? tierLabel(t.tier) : '—'" :class="{ 'is-short': t.findings.includes('detection-gap') }"></span><span class="arrow">→</span><span x-text="tierLabel(t.recommendedTier)"></span></td>
+                      <td class="is-num col-x"><span x-text="retentionText(t.effectiveRetentionDays)" :class="{ 'is-short': t.findings.includes('retention-gap') || t.findings.includes('xdr-retention-gap') }"></span><span class="arrow">→</span><span x-text="retentionText(t.recommendedRetentionDays)"></span></td>
+                      <td class="is-num" x-show="!selectedTable"><span x-text="fmtGb(t.billableGb)"></span>
+                        <span class="cell-sub" x-text="t.volumeClass ? `${volumeLabel(t.volumeClass)} volume` : 'No volume given'" :title="`Expected by the Log Baseline${t.volumeDriver ? ', driven by ' + t.volumeDriver : ''}; not a measurement`"></span></td>
+                      <td class="rh-mono col-x" x-text="t.lastSeen ? fmtLocal(t.lastSeen) : '—'" :title="fmtUtc(t.lastSeen)"></td>
+                      <td x-show="!selectedTable"><span class="rh-small" x-text="t.findings.length ? t.findings.map(f => findingLabel(f)).join('; ') : ''"></span></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+            <div class="rh-line" style="padding: 12px 16px" x-show="filteredTables.length > tableView.limit">
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="tableView.limit = filteredTables.length" x-text="`Show all ${filteredTables.length}`"></button></div>
+            <div class="rh-empty" x-show="!filteredTables.length"><strong>No tables match.</strong><button type="button" class="rh-link" @click="clearTableFilters()">Clear filters</button></div>
+          </section>
+
+          <!-- Detail: what the baseline says, apart from what this tenant does -->
+          <template x-if="selectedTable">
+            <aside class="rh-panel detail" aria-label="Table detail" x-data="{ get t() { return selectedTable }, get rec() { return baselineRecord(selectedTable.name) } }">
+              <div class="rh-panel-head" style="margin-bottom: 4px">
+                <div><div class="detail-title" x-text="t.name"></div><div class="rh-panel-sub" x-text="t.connector"></div></div>
+                <button type="button" class="rh-link rh-link--quiet" @click="tableView.selected = null" aria-label="Close the detail"><i x-icon="'x'"></i></button>
+              </div>
+              <div class="rh-chips">
+                <span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span>
+                <span class="rh-st" :class="`is-${t.applicability}`"><i x-icon="applicabilityLook(t.applicability).icon"></i><span x-text="`Connector ${applicabilityLook(t.applicability).text.toLowerCase()}`"></span></span>
+                <span class="rh-st is-expected" x-show="t.overridden"><i x-icon="'pencil'"></i>Your classification</span>
+                <span class="rh-st is-expected" x-show="t.inProfileLayer"><i x-icon="'sliders-horizontal'"></i>In your profile layer</span>
+                <span class="rh-st is-expected" x-show="t.platform"><i x-icon="'layers'"></i>Platform table</span>
+                <span class="rh-st is-expected" x-show="t.xdrNative"><i x-icon="'shield'"></i>Defender XDR</span>
+              </div>
+
+              <section class="detail-block">
+                <h3 x-text="t.overridden ? 'Your classification says' : t.profileAdded ? 'Your profile says (added table)' : t.profileChanges ? 'The Log Baseline, as changed by your profile, says' : 'The Log Baseline says'"></h3>
+                <template x-if="t.profileChanges && !t.overridden">
+                  <div class="rh-banner is-info rh-mb"><i x-icon="'sliders-horizontal'"></i>
+                    <div><b x-text="`Changed by profile ${assessment.inputs.profile?.name ?? ''}:`"></b>
+                      <ul class="plan-items"><template x-for="f in t.profileChanges" :key="f"><li>
+                        <span class="rh-mono" x-text="f"></span>: Log Baseline <span x-text="baselineValue(t.name, f)"></span> → yours <b x-text="profileValue(t, f)"></b></li></template></ul>
+                      <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">Edit the profile</a></div></div>
+                </template>
+                <dl class="rh-status">
+                  <dt>Classification</dt><dd x-text="`${t.classification}${t.valueRule ? ' · ' + t.valueRule : ''}`"></dd>
+                  <template x-if="t.valueRule"><dt>Value</dt></template><template x-if="t.valueRule"><dd x-text="ruleMeaning(t.valueRule)"></dd></template>
+                  <dt>Tier</dt><dd x-text="`${tierLabel(t.recommendedTier)}${t.tierRule ? ' · ' + t.tierRule + ': ' + tierRuleMeaning(t.tierRule) : ''}`"></dd>
+                  <dt>Retention</dt><dd x-text="`${t.recommendedRetentionDays} days`"></dd>
+                  <dt>Volume</dt><dd x-text="t.volumeClass ? `${volumeLabel(t.volumeClass)}${t.volumeDriver ? ' · driven by ' + t.volumeDriver : ''}` : 'Not given'"></dd>
+                  <dt>Layer</dt><dd x-text="t.layer ? `${layerLabel(t.layer)} and up` : 'Not in a layer'"></dd>
+                  <dt>Domain</dt><dd x-text="domainLabel(t.domainId)"></dd>
+                  <template x-if="t.baselineStatus"><dt>Status</dt></template>
+                  <template x-if="t.baselineStatus"><dd x-text="`${t.baselineStatus}${t.replacedBy?.length ? '; replaced by ' + t.replacedBy.join(', ') : '; no replacement named'}`"></dd></template>
+                </dl>
+                <p class="rh-p" x-show="rec?.description" x-text="rec?.description"></p>
+                <template x-if="rec?.mitreSources?.length">
+                  <div class="rh-mt"><div class="rh-small">MITRE ATT&amp;CK data components</div>
+                    <ul class="plan-items"><template x-for="m in rec.mitreSources" :key="m"><li x-text="m"></li></template></ul></div>
+                </template>
+                <template x-if="!rec?.custom && sourcesOf(rec).length">
+                  <div class="rh-mt"><div class="rh-small">Sources the baseline cites</div>
+                    <ul class="plan-items"><template x-for="s in sourcesOf(rec)" :key="s.id"><li>
+                      <template x-if="s.url"><a :href="s.url" target="_blank" rel="noopener" x-text="s.title"></a></template>
+                      <template x-if="!s.url"><span x-text="s.title"></span></template></li></template></ul></div>
+                </template>
+                <template x-if="t.overridden && !isReadOnly">
+                  <div class="rh-line rh-mt">
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite" @click="startClassify(t, rec)"><i x-icon="'pencil'"></i>Edit</button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite || saveState.busy" @click="removeClassification(t.name)"><i x-icon="'trash-2'"></i>Remove my classification</button>
+                  </div>
+                </template>
+              </section>
+
+              <section class="detail-block">
+                <h3>In this tenant</h3>
+                <dl class="rh-status">
+                  <dt>Status</dt><dd><span x-text="statusLook(t.status).text"></span><span class="cell-sub" x-show="t.statusReason" x-text="t.statusReason"></span></dd>
+                  <dt>Tier</dt><dd x-text="t.tier ? tierLabel(t.tier) : '—'"></dd>
+                  <dt>Retention</dt><dd x-text="t.effectiveRetentionDays != null ? `${t.effectiveRetentionDays} days total` : '—'"></dd>
+                  <dt title="GB = 10^9 bytes, as Azure bills">Volume</dt><dd x-text="t.gb != null ? `${fmtGb(t.gb)} GB, ${fmtGb(t.billableGb)} billable, in ${assessment.inputs.activityDays} days` : t.rows != null ? `${fmtInt(t.rows)} rows` : '—'"></dd>
+                  <dt>Last data</dt><dd><span x-text="t.lastSeen ? fmtLocal(t.lastSeen) : '—'"></span> <span class="rh-small" x-show="t.lastSeen" x-text="`(${fmtUtc(t.lastSeen)})`"></span></dd>
+                  <dt>Workspaces</dt><dd class="rh-mono" x-text="t.workspaces.length ? t.workspaces.join(', ') : '—'"></dd>
+                </dl>
+                <template x-if="inventoryEntries(t.name).length">
+                  <div class="rh-mt"><div class="rh-small">As collected</div>
+                    <ul class="plan-items"><template x-for="e in inventoryEntries(t.name)" :key="e.origin + (e.workspace ?? '')"><li>
+                      <span class="rh-mono" x-text="e.origin === 'xdr' ? 'Defender XDR advanced hunting' : e.workspace"></span>:
+                      <span x-text="e.origin === 'xdr' ? (e.activity.rows != null ? `${fmtInt(e.activity.rows)} rows in ${docs.inventory.window.xdrActivityDays} days` : (e.activity.error ?? 'not measured'))
+                        : `${e.plan ?? '—'} plan, ${e.retentionInDays ?? '—'} days interactive, ${e.totalRetentionInDays ?? '—'} total, ${e.activity.source ? 'measured by ' + e.activity.source : (e.activity.error ?? 'not measured')}`"></span>
+                      <span x-show="e.streamedTo?.length" x-text="e.streamedTo ? ` · streamed to ${e.streamedTo.map(s => s.workspace + ' (' + tierLabel(s.tier) + ')').join(', ')}` : ''"></span></li></template></ul></div>
+                </template>
+                <template x-if="t.findings.length">
+                  <div class="rh-mt"><div class="rh-small">Findings</div>
+                    <ul class="plan-items"><template x-for="f in t.findings" :key="f"><li x-text="findingLabel(f)"></li></template></ul></div>
+                </template>
+                <template x-if="relatedRecs(t.name).length">
+                  <div class="rh-mt"><div class="rh-small">Recommendations</div>
+                    <ul class="plan-items"><template x-for="r in relatedRecs(t.name)" :key="r.id"><li>
+                      <a :href="`#/recommendations/id=${r.id}`" x-text="`${r.priority} · ${kindLook(r.kind).text}: ${r.connector}`"></a><span class="rh-small" x-show="r.dismissed"> (dismissed)</span></li></template></ul></div>
+                </template>
+              </section>
+
+              <!-- Log sources: what collect counted (counts only) and the number you expect; the engine computes the share. -->
+              <template x-if="t.sources">
+                <section class="detail-block">
+                  <h3>Log sources</h3>
+                  <p class="rh-small">This table collects from many sources. Collect counts the distinct values of the column below (counts only, never the names).
+                    Set how many should send data: a table with fewer counts as covered only for that share, in coverage, the index and the ranking.</p>
+                  <ul class="plan-items"><template x-for="c in t.sources.counts" :key="c.dimension"><li>
+                    <b x-text="c.label"></b>: <span x-text="sourceCountText(c)"></span>
+                    <div class="cell-sub" x-text="c.description"></div></li></template></ul>
+                  <template x-if="t.sources.expected">
+                    <div class="rh-banner rh-mt" :class="expectationTone(t.sources)" role="status"><i x-icon="t.sources.expected.state === 'partial' ? 'unplug' : 'target'"></i>
+                      <div><span x-text="expectationText(t.sources)"></span>
+                        <div class="rh-small" x-show="t.sources.expected.note" x-text="`Your note: ${t.sources.expected.note}`"></div></div></div>
+                  </template>
+                  <div class="rh-line rh-mt">
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite" :title="writeNote" @click="startExpect(t.name, t.sources)"><i x-icon="'target'"></i><span x-text="savedExpectation(t.name) ? 'Change the expected number' : 'Set the expected number'"></span></button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="savedExpectation(t.name)" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="removeExpectation(t.name)"><i x-icon="'trash-2'"></i>Remove</button>
+                  </div>
+                </section>
+              </template>
+
+              <template x-if="isShared(t.name)">
+                <section class="detail-block">
+                  <h3>Sources in this table</h3>
+                  <p class="rh-small">Rows count for the first source whose filter matches. Sources without rows are left out.</p>
+                  <ul class="plan-items">
+                    <template x-for="s in sharedSourcesOf(t.name).filter(s => s.rows || s.status !== 'not-collected')" :key="s.key"><li>
+                      <b x-text="s.displayName"></b>: <span x-text="s.rows != null ? `${fmtInt(s.rows)} rows` : (s.statusReason ?? 'not measured')"></span>
+                      <span class="rh-small" x-text="`· ${applicabilityLook(s.applicability).text.toLowerCase()}`"></span>
+                      <template x-if="s.sources && s.rows">
+                        <div class="cell-sub">
+                          <span x-text="s.sources.counts.filter(c => c.seen != null).map(c => `${c.label}: ${sourceCountText(c)}`).join(' · ') || s.sources.counts[0]?.reason"></span>
+                          <span x-show="s.sources.expected" :class="s.sources.expected?.state === 'partial' ? 'rh-text-warn' : ''" x-text="` · ${expectationText(s.sources)}`"></span>
+                          <span class="src-actions"><button type="button" class="rh-link" :disabled="!canWrite" :title="writeNote" @click="startExpect(s.key, s.sources, s.displayName)"
+                            x-text="savedExpectation(s.key) ? 'Change the expected number' : 'Set the expected number'"></button>
+                          <button type="button" class="rh-link" x-show="savedExpectation(s.key)" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="removeExpectation(s.key, s.displayName)">Remove</button></span>
+                        </div>
+                      </template></li></template>
+                  </ul>
+                  <template x-for="u in unmatchedOf(t.name)" :key="u.workspace">
+                    <div class="rh-mt"><div class="rh-small" x-text="`${fmtInt(u.rows)} rows matched no source (${u.workspace})`"></div>
+                      <ul class="plan-items"><template x-for="g in u.top" :key="(g.vendor ?? g.facility) + (g.product ?? g.processName)"><li>
+                        <span x-text="[g.vendor, g.product, g.facility, g.processName].filter(Boolean).join(' · ')"></span>: <span x-text="`${fmtInt(g.rows)} rows`"></span></li></template></ul></div>
+                  </template>
+                </section>
+              </template>
+
+              <!-- Expected number of log sources (a table, or a source inside CommonSecurityLog / Syslog) -->
+              <template x-if="tableView.expect">
+                <form class="detail-block rh-form" @submit.prevent="submitExpect()" novalidate aria-labelledby="expect-title">
+                  <h3 id="expect-title" x-text="`Expected log sources: ${tableView.expect.title}`"></h3>
+                  <label class="rh-form-field" x-show="tableView.expect.options.length > 1"><span class="rh-form-label">Count by</span>
+                    <span class="rh-select"><select x-model="tableView.expect.dimension"><template x-for="o in tableView.expect.options" :key="o.id"><option :value="o.id" x-text="o.label" :selected="o.id === tableView.expect.dimension"></option></template></select></span></label>
+                  <p class="rh-small" x-text="expectOption ? `${expectOption.description}. Counted now: ${expectOption.counted}.` : ''"></p>
+                  <label class="rh-form-field"><span class="rh-form-label" x-text="`How many ${expectOption?.label ?? 'sources'} should send data`"></span>
+                    <span class="rh-field"><input id="expect-count" type="number" inputmode="numeric" min="1" max="1000000" step="1" x-model="tableView.expect.count" required></span></label>
+                  <label class="rh-form-field"><span class="rh-form-label">Note <span class="rh-small">· optional, where the number comes from</span></span>
+                    <span class="rh-field"><input type="text" maxlength="500" x-model="tableView.expect.note" placeholder="CMDB, Intune, subscription list"></span></label>
+                  <div class="rh-banner is-crit" x-show="tableView.expectError" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="tableView.expectError"></div></div>
+                  <div class="rh-line">
+                    <button type="submit" class="rh-btn rh-btn--primary rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote"><i x-icon="'save'"></i>Save and assess</button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="tableView.expect = null">Cancel</button>
+                  </div>
+                </form>
+              </template>
+            </aside>
+          </template>
+        </div>
+
+        <section class="rh-panel" x-show="assessment.unclassified.length">
+          <div class="rh-panel-head"><div><div class="rh-eyebrow">Not in the baseline</div><h2 class="rh-h2" x-text="`Unclassified tables with data (${assessment.unclassified.length})`"></h2>
+            <div class="rh-panel-sub">Tables that received data but are neither in the Log Baseline nor in your classifications. Classify them so they count.</div></div></div>
+          <div class="rh-table-wrap"><table class="rh-table">
+            <thead><tr><th>Table</th><th>Workspace</th><th>Tier</th><th class="is-num" title="GB = 10^9 bytes, as Azure bills">GB</th><th>Last data</th><th><span class="rh-sr-only">Classify</span></th></tr></thead>
+            <tbody><template x-for="u in assessment.unclassified" :key="u.name + (u.workspace ?? '')"><tr>
+              <td class="is-primary rh-mono" x-text="u.name"></td><td class="rh-mono" x-text="u.workspace ?? 'Defender XDR'"></td><td x-text="tierLabel(u.tier)"></td>
+              <td class="is-num" x-text="u.gb != null ? fmtGb(u.gb) : (u.rows != null ? `${fmtInt(u.rows)} rows` : '—')"></td>
+              <td class="rh-mono" x-text="fmtLocal(u.lastSeen)" :title="fmtUtc(u.lastSeen)"></td>
+              <td><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!canWrite" :title="writeNote" @click="startClassify(u)"><i x-icon="'tag'"></i>Classify</button></td></tr></template></tbody>
+          </table></div>
+        </section>
+
+        <!-- Classify form (unclassified table, or editing your own classification) -->
+        <template x-if="tableView.classify">
+          <form id="classify-form" class="rh-panel rh-form" @submit.prevent="submitClassify()" novalidate>
+            <div><div class="rh-eyebrow">Your classification</div><h2 class="rh-h2" x-text="`Classify ${tableView.classify.tableName}`"></h2>
+              <div class="rh-panel-sub">Saved in applicability.json in the Log Horizon format, then assessed. Your classification is labelled as yours, never as the baseline's.</div></div>
+            <div class="classify-grid">
+              <label class="rh-form-field"><span class="rh-form-label">Connector</span>
+                <span class="rh-field"><input id="classify-connector" type="text" list="known-connectors" x-model="tableView.classify.connector" placeholder="Contoso HR app (custom)" autocomplete="off"></span></label>
+              <datalist id="known-connectors"><template x-for="c in knownConnectors" :key="c"><option :value="c"></option></template></datalist>
+              <label class="rh-form-field"><span class="rh-form-label">Classification</span>
+                <span class="rh-select"><select x-model="tableView.classify.classification"><option value="primary">Primary (security value)</option><option value="secondary">Secondary (health, inventory)</option></select></span></label>
+              <label class="rh-form-field"><span class="rh-form-label">Value rule</span>
+                <span class="rh-select"><select x-model="tableView.classify.valueRule"><template x-for="r in classifyRules" :key="r"><option :value="r" x-text="`${r} · ${ruleMeaning(r).split(' (')[0]}`" :selected="r === tableView.classify.valueRule"></option></template></select></span></label>
+              <label class="rh-form-field"><span class="rh-form-label">Category</span>
+                <span class="rh-select"><select x-model="tableView.classify.category"><template x-for="c in classifyCategories" :key="c"><option :value="c" x-text="c" :selected="c === tableView.classify.category"></option></template></select></span></label>
+              <label class="rh-form-field"><span class="rh-form-label">Recommended tier</span>
+                <span class="rh-select"><select x-model="tableView.classify.recommendedTier"><option value="analytics">Analytics</option><option value="datalake">Data lake</option></select></span></label>
+              <label class="rh-form-field"><span class="rh-form-label">Retention</span>
+                <span class="rh-select"><select x-model.number="tableView.classify.recommendedRetentionDays"><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></span></label>
+              <label class="rh-form-field"><span class="rh-form-label">Volume</span>
+                <span class="rh-select"><select x-model="tableView.classify.volumeClass"><option value="">Not given</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="very-high">Very high</option></select></span></label>
+            </div>
+            <label class="rh-form-field"><span class="rh-form-label">Description</span>
+              <span class="rh-field"><input type="text" x-model="tableView.classify.description" maxlength="1000" placeholder="What the table holds and why it matters" autocomplete="off"></span></label>
+            <label class="rh-form-field"><span class="rh-form-label">Keywords <span class="rh-small">· comma-separated, optional</span></span>
+              <span class="rh-field"><input type="text" x-model="tableView.classify.keywords" autocomplete="off"></span></label>
+            <div class="rh-banner is-crit" x-show="tableView.classifyError" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="tableView.classifyError"></div></div>
+            <div class="rh-line"><button type="submit" class="rh-btn rh-btn--primary" :disabled="!canWrite || saveState.busy"><i x-icon="'save'"></i>Save and assess</button>
+              <button type="button" class="rh-btn rh-btn--ghost" @click="tableView.classify = null">Cancel</button></div>
+          </form>
+        </template>
+
+        <footer class="attrib">
+          <span>Baseline: <a :href="baselineRepoUrl" target="_blank" rel="noopener" x-text="attributionLine"></a> (<a :href="ccByUrl" target="_blank" rel="noopener">license</a>).
+            Statuses and findings are Log Source Prioritization's own conclusions from the inventory.</span>
+          <p x-show="profileLine"><i x-icon="'sliders-horizontal'"></i> <span x-text="profileLine"></span>. <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">The profile</a></p>
+        </footer>
+      </div>
+    </template>
+
+    <!-- ============================================================ SOURCES (#/sources) -->
+    <template x-if="!loading && tenant && route.view === 'sources' && assessment">
+      <div class="rh-view">
+        <section class="rh-panel rh-form">
+          <div class="rh-panel-head"><div><div class="rh-eyebrow">Applicability</div><h2 class="rh-h2">Which connectors apply to this tenant</h2>
+            <div class="rh-panel-sub">Coverage only counts connectors in use or expected. Your decision overrides detection; changes are saved with the button at the top, then assessed.</div></div>
+            <div class="rh-tools"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportSources()"><i x-icon="'download'"></i>CSV</button></div></div>
+          <div class="filter-bar" role="search">
+            <label class="rh-search"><i x-icon="'search'"></i><input type="search" x-model="sourceView.text" placeholder="Connector name or keyword (firewall, okta, dns…)" aria-label="Search connectors"></label>
+            <span class="rh-small" x-show="isReadOnly" x-text="writeNote"></span>
+          </div>
+        </section>
+
+        <template x-for="g in connectorGroups" :key="g.key">
+          <section class="rh-panel" x-show="g.items.length">
+            <button type="button" class="src-group-head" :aria-expanded="g.key === 'unknown' ? !!sourceView.groups.unknown || !!sourceView.text : !!sourceView.groups[g.key]" @click="toggleGroup(g.key)">
+              <i x-icon="'chevron-right'"></i>
+              <span><span class="rh-h2" x-text="`${g.title} (${g.items.length})`"></span><span class="rh-panel-sub" style="display: block" x-text="g.sub"></span></span>
+            </button>
+            <div x-show="g.key === 'unknown' ? !!sourceView.groups.unknown || !!sourceView.text : !!sourceView.groups[g.key]">
+              <template x-for="block in (g.domains ?? [{ id: g.key, label: null, items: g.items }])" :key="block.id">
+                <div :class="{ 'src-domain': block.label }">
+                  <template x-if="block.label"><div class="rh-small" style="margin-top: 6px" x-text="`${block.label} (${block.items.length})`"></div></template>
+                  <ul class="src-list">
+                    <template x-for="c in block.items" :key="c.name">
+                      <li class="src-item" :class="{ 'is-pending': isPending(c.name) }">
+                        <button type="button" class="src-row" :aria-expanded="!!sourceView.open[c.name]" @click="toggleConnector(c.name)">
+                          <i x-icon="'chevron-right'"></i>
+                          <span><span class="src-name" x-text="c.name"></span><span class="cell-sub" x-text="c.note ? `${c.reason} · note: ${c.note}` : c.reason"></span></span>
+                          <span class="src-counts" x-text="statusLine(c)"></span>
+                          <span class="src-chips">
+                            <span class="rh-st is-unsaved" x-show="isPending(c.name)"><i x-icon="'pencil'"></i>Unsaved</span>
+                            <span class="rh-st is-stale" x-show="c.warning" :title="c.warning"><i x-icon="'triangle-alert'"></i>Has data</span>
+                            <span class="rh-st" :class="`is-${c.applicability}`"><i x-icon="applicabilityLook(c.applicability).icon"></i><span x-text="applicabilityLook(c.applicability).text + (c.by ? ` · ${byLabel(c.by)}` : '')"></span></span>
+                          </span>
+                        </button>
+                        <template x-if="sourceView.open[c.name]">
+                          <div class="src-body">
+                            <div class="rh-banner is-info" x-show="questionFor(c.name)"><i x-icon="'message-circle-question-mark'"></i><div x-text="questionFor(c.name)?.reason"></div></div>
+                            <div class="rh-banner is-warn" x-show="c.warning"><i x-icon="'triangle-alert'"></i><div x-text="c.warning"></div></div>
+                            <div class="src-decide">
+                              <div class="rh-seg" role="group" :aria-label="`Decision for ${c.name}`">
+                                <button type="button" data-state="validate" :aria-pressed="decisionOf(c.name) === 'in-use'" :disabled="isReadOnly" @click="decide(c.name, 'in-use')"><i x-icon="'check'"></i>In use</button>
+                                <button type="button" data-state="ignore" :aria-pressed="decisionOf(c.name) === 'not-in-use'" :disabled="isReadOnly" @click="decide(c.name, 'not-in-use')"><i x-icon="'circle-slash'"></i>Not in use</button>
+                                <button type="button" :aria-pressed="decisionOf(c.name) === 'clear'" :disabled="isReadOnly" @click="decide(c.name, 'clear')">No decision</button>
+                              </div>
+                              <label class="rh-field rh-field--inline"><input type="text" :value="noteOf(c.name)" @change="setNote(c.name, $event.target.value)" :disabled="isReadOnly || decisionOf(c.name) === 'clear'"
+                                maxlength="500" placeholder="Note, e.g. Fortinet only" :aria-label="`Note for ${c.name}`"></label>
+                            </div>
+                            <div class="rh-table-wrap" x-show="connectorTables(c.name).length"><table class="rh-table">
+                              <thead><tr><th>Table</th><th>Status</th><th>Layer</th><th>Value</th><th>Last data</th></tr></thead>
+                              <tbody><template x-for="t in connectorTables(c.name)" :key="t.name"><tr>
+                                <td class="is-primary"><template x-if="!t.name.includes('(')"><a class="rh-mono" :href="t.status ? `#/tables/table=${encodeURIComponent(t.name)}` : null" x-text="t.name"></a></template>
+                                  <template x-if="t.name.includes('(')"><span x-text="t.name"></span></template></td>
+                                <td><template x-if="t.status"><span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span></template>
+                                  <span class="rh-small" x-show="!t.status">no data, no decision</span></td>
+                                <td x-text="t.layer ? layerLabel(t.layer) : '—'"></td><td x-text="t.valueRule ?? '—'"></td>
+                                <td class="rh-mono" x-text="t.lastSeen ? fmtLocal(t.lastSeen) : '—'"></td></tr></template></tbody>
+                            </table></div>
+                          </div>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </template>
+            </div>
+          </section>
+        </template>
+      </div>
+    </template>
+
+    <!-- ============================================================ BASELINE (#/baseline) -->
+    <template x-if="!loading && route.view === 'baseline'">
+      <div class="rh-view">
+        <div class="rh-grid-2">
+          <section class="rh-panel">
+            <div class="rh-eyebrow">Snapshot</div>
+            <h2 class="rh-h2" x-text="baseline ? `Log Baseline ${baseline.info.dataVersion}` : 'Log Baseline'"></h2>
+            <div class="rh-banner is-crit rh-mt" x-show="baselineError" role="alert"><i x-icon="'octagon-x'"></i><div x-text="baselineError"></div></div>
+            <template x-if="baseline">
+              <dl class="rh-status rh-mt">
+                <dt>Revision</dt><dd><a class="rh-mono" :href="baseline.attribution.revisionUrl" target="_blank" rel="noopener" x-text="baseline.info.shortRevision"></a>
+                  <span class="rh-small" x-text="`committed ${fmtDate(baseline.info.commitDate)}, vendored ${baseline.info.importedOn ?? '—'}`"></span></dd>
+                <dt>Data version</dt><dd class="rh-mono" x-text="baseline.info.dataVersion"></dd>
+                <dt>Schema version</dt><dd class="rh-mono" x-text="baseline.info.schemaVersion"></dd>
+                <dt>Tables</dt><dd x-text="`${fmtInt(baseline.info.counts.tables)} (${fmtInt(baseline.info.counts.current)} current, ${fmtInt(baseline.info.counts.legacy)} legacy, ${fmtInt(baseline.info.counts.deprecated)} deprecated)`"></dd>
+                <dt>Connectors</dt><dd x-text="fmtInt(baseline.info.counts.connectors)"></dd>
+                <dt>Shared-table sources</dt><dd x-text="fmtInt(baseline.info.counts.sharedSources)"></dd>
+                <dt>Layers</dt><dd x-text="`Minimum ${baseline.layers.minimum.length} tables, Recommended ${baseline.layers.recommended.length}, Plus ${baseline.layers.plus.length}`"></dd>
+              </dl>
+            </template>
+            <p class="rh-small rh-mt">Checked against the snapshot's own checksums when the app started. A new baseline version arrives with a new version of Log Source Prioritization, never at runtime.</p>
+          </section>
+          <section class="rh-panel">
+            <div class="rh-eyebrow">Attribution</div>
+            <p class="rh-p rh-mt">Baseline: <span x-text="baseline?.attribution.line ?? 'Log Baseline by Truls (infernux.no), CC BY 4.0'"></span>.
+              The classification is the author's, not Cerberus'. The statuses, coverage and priorities that Log Source Prioritization
+              computes from it are its own logic, described on the methodology page.</p>
+            <p class="rh-p" x-show="baseline" x-text="baseline?.attribution.caveat"></p>
+            <p class="rh-small" x-show="baseline" x-text="`Changes: ${baseline?.attribution.changes}`"></p>
+            <ul class="setup-links">
+              <li><a :href="baselineRepoUrl" target="_blank" rel="noopener"><i x-icon="'external-link'"></i>Log Baseline on GitHub, with its methodology</a></li>
+              <li><a :href="baselineSiteUrl" target="_blank" rel="noopener"><i x-icon="'external-link'"></i>baseline.infernux.no</a></li>
+              <li><a :href="ccByUrl" target="_blank" rel="noopener"><i x-icon="'scale'"></i>License: CC BY 4.0</a></li>
+              <li><a :href="docsUrl('methodology/')" target="_blank" rel="noopener"><i x-icon="'book-open'"></i>How Log Source Prioritization uses it (methodology)</a></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="rh-grid-2">
+          <section class="rh-panel">
+            <div class="rh-eyebrow">Value rules</div><h2 class="rh-h2">Security value of a table</h2>
+            <div class="rh-panel-sub rh-mb">The baseline's rules, paraphrased. C1 to C8 are primary tables, C9 secondary.</div>
+            <dl class="legend-list"><template x-for="r in valueRuleLegend" :key="r.rule"><div style="display: contents"><dt x-text="r.rule"></dt><dd x-text="r.text"></dd></div></template></dl>
+          </section>
+          <section class="rh-panel">
+            <div class="rh-eyebrow">Tier rules</div><h2 class="rh-h2">Analytics or data lake</h2>
+            <div class="rh-panel-sub rh-mb">The baseline's rules for the recommended tier, paraphrased.</div>
+            <dl class="legend-list"><template x-for="r in tierRuleLegend" :key="r.rule"><div style="display: contents"><dt x-text="r.rule"></dt><dd x-text="r.text"></dd></div></template></dl>
+          </section>
+        </div>
+
+        <section class="rh-panel" x-show="baseline">
+          <div class="rh-panel-head"><div><div class="rh-eyebrow">Layers</div><h2 class="rh-h2">What each layer contains</h2>
+            <div class="rh-panel-sub">Cumulative: Recommended contains Minimum, Plus contains Recommended. Each column lists the tables a layer adds. The selected layer is set per tenant in Settings.
+              To assess against your own layer, tiers or retention, build a <a href="#/profiles">profile</a> on top of the Log Baseline.</div></div></div>
+          <div class="cov-rules">
+            <template x-for="l in layerContents" :key="l.key">
+              <div class="cov-rule">
+                <span class="cov-rule-head"><span class="cov-rule-name" x-text="l.label"></span><span class="cov-rule-text" x-text="`${l.total} tables in total, ${l.tables.length} added`"></span></span>
+                <ul class="plan-items" style="padding-left: 16px; max-height: none">
+                  <template x-for="t in l.tables" :key="t.tableName"><li><span class="rh-mono" x-text="t.tableName"></span> <span class="rh-small" x-text="`· ${t.valueRule ?? ''} · ${t.connector}`"></span></li></template>
+                </ul>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <!-- ============================================================ ATT&CK (#/attack) -->
+    <template x-if="!loading && tenant && route.view === 'attack' && assessment">
+      <div class="rh-view">
+        <div class="rh-banner is-info" x-show="!attack"><i x-icon="'info'"></i>
+          <div>This assessment was made by an earlier version: assess again (Data → Assess again) to see the techniques.</div></div>
+        <div class="rh-banner is-crit" x-show="attackError" role="alert"><i x-icon="'octagon-x'"></i><div x-text="attackError"></div></div>
+        <template x-if="attack && attackData">
+          <div class="rh-view" style="padding: 0">
+            <p class="rh-small rh-view-intro">Which ATT&amp;CK techniques the data from your sources could show, for all domains or one domain at a time.
+              Only techniques <b>in scope</b> count: at least one MITRE analytic for them can be served entirely by the applicable tables (connectors in use or expected)
+              of the selected domain. A technique is <b>covered in theory</b> when one analytic has every data component it needs covered by a table that receives data:
+              the data exists, not necessarily a detection rule that uses it. <a :href="docsUrl('methodology/')" target="_blank" rel="noopener">Methodology</a>.</p>
+
+            <section class="rh-panel" aria-label="Domains">
+              <div class="rh-seg attack-scopes" role="group" aria-label="Domain">
+                <template x-for="s in attackScopes" :key="s.id">
+                  <button type="button" :aria-pressed="attackScope?.id === s.id" @click="selectScope(s.id)" :class="{ 'is-muted': !s.applicable }"
+                          :title="s.applicable ? `${s.covered} of ${s.applicable} techniques in scope covered in theory` : 'No technique in scope: no applicable source in this domain provides the data an analytic needs'">
+                    <span x-text="s.label"></span><span class="attack-scope-count" x-text="s.applicable ? `${s.covered}/${s.applicable}` : '—'"></span></button>
+                </template>
+              </div>
+            </section>
+
+            <section class="rh-tiles cov-tiles" aria-label="Techniques at a glance">
+              <template x-for="t in attackTiles" :key="t.key">
+                <div class="rh-tile">
+                  <span class="rh-tile-icon" :class="t.tone"><i x-icon="t.icon"></i></span>
+                  <div class="rh-tile-value" x-text="t.value"></div>
+                  <div class="rh-tile-label" x-text="t.label"></div>
+                  <div class="rh-tile-sub" x-text="t.sub"></div>
+                </div>
+              </template>
+            </section>
+
+            <section class="rh-panel rh-form">
+              <div class="filter-bar" role="search">
+                <label class="rh-search"><i x-icon="'search'"></i><input type="search" x-model="attackView.text" placeholder="Technique or ID" aria-label="Search techniques"></label>
+                <label class="rh-select"><select x-model="attackView.platform" aria-label="Platform"><option value="">All platforms</option>
+                  <template x-for="p in attackPlatforms" :key="p"><option :value="p" x-text="p" :selected="p === attackView.platform"></option></template></select></label>
+                <label class="rh-check"><input type="checkbox" x-model="attackView.outOfScope"> Show techniques out of scope</label>
+                <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportAttackPng()" :disabled="attackPngBusy || !attackColumns.length"
+                        :title="`The matrix as shown (${attackScope?.label}, with these filters) as a PNG, light colours, with MITRE's notice and license`">
+                  <i x-icon="attackPngBusy ? 'loader' : 'image-down'"></i><span x-text="attackPngBusy ? 'Making PNG…' : 'Export PNG'"></span></button>
+                <div class="filter-end rh-legend" aria-hidden="true">
+                  <span class="mx-key is-covered"><i x-icon="'circle-check'"></i>Covered in theory</span>
+                  <span class="mx-key is-partial"><i x-icon="'circle-dashed'"></i>Partial</span>
+                  <span class="mx-key is-not-covered"><i x-icon="'circle-off'"></i>Not covered</span>
+                  <span class="mx-key is-out-of-scope" x-show="attackView.outOfScope"><i x-icon="'circle-slash'"></i>Out of scope</span>
+                  <span class="mx-key is-no-data" x-show="attackView.outOfScope"><i x-icon="'circle-minus'"></i>No analytics</span>
+                </div>
+              </div>
+              <p class="rh-small" x-show="attackView.platform">The platform filter hides techniques that do not run on it; a technique's state counts the analytics of every platform.</p>
+            </section>
+
+            <div class="tables-layout" :class="{ 'has-detail': selectedTechnique }">
+              <section class="rh-panel rh-panel--flush">
+                <div class="mx-wrap">
+                  <div class="mx" role="list" aria-label="ATT&CK matrix">
+                    <!-- Keyed by tenant, assessment and scope too (attackRenderKey): reused cells kept the previous state's class. -->
+                    <template x-for="col in attackColumns" :key="`${attackRenderKey}|${col.id}`">
+                      <div class="mx-col" role="listitem">
+                        <div class="mx-head"><span class="mx-tactic" x-text="col.name"></span>
+                          <span class="mx-count" x-text="col.applicable ? `${col.covered} of ${col.applicable} in scope` : 'none in scope'"></span></div>
+                        <template x-for="c in col.cells" :key="`${attackRenderKey}|${c.id}`">
+                          <button type="button" class="mx-cell" :class="c.look.cls + (attackView.selected === c.id ? ' is-selected' : '')" @click="selectTechnique(c.id)"
+                                  :aria-label="`${c.id} ${c.name}: ${c.look.text}${c.subs ? `, ${c.subsCovered} of ${c.subs} sub-techniques` : ''}`">
+                            <i x-icon="c.look.icon"></i>
+                            <span class="mx-name" x-text="c.name"></span>
+                            <span class="mx-meta"><span x-text="c.id"></span><span x-show="c.subs" x-text="` · ${c.subsCovered}/${c.subs} sub`"></span></span>
+                          </button>
+                        </template>
+                        <p class="rh-small" x-show="!col.cells.length" style="padding: 6px">—</p>
+                      </div>
+                    </template>
+                  </div>
+                  <div class="rh-empty" x-show="!attackColumns.length"><strong x-text="`No technique in scope for ${attackScope?.label}.`"></strong>
+                    <span>No applicable source in this domain provides all the data an ATT&amp;CK analytic needs. Mark the domain's connectors in use in <a href="#/sources">Sources</a>, or show the techniques out of scope.</span></div>
+                </div>
+              </section>
+
+              <template x-if="selectedTechnique">
+                <aside class="rh-panel detail" aria-label="Technique detail" x-data="{ get d() { return selectedTechnique } }">
+                  <div class="rh-panel-head" style="margin-bottom: 4px">
+                    <div><div class="detail-title" x-text="`${d.record.id} ${d.record.name}`"></div>
+                      <div class="rh-panel-sub" x-text="d.tactics.join(' · ')"></div></div>
+                    <button type="button" class="rh-link rh-link--quiet" @click="attackView.selected = null" aria-label="Close the detail"><i x-icon="'x'"></i></button>
+                  </div>
+                  <div class="rh-chips">
+                    <span class="rh-st mx-chip" :class="d.look.cls"><i x-icon="d.look.icon"></i><span x-text="d.look.text"></span></span>
+                    <span class="rh-small" x-show="d.analytics.length" x-text="`${d.complete} of ${d.analytics.length} analytics have all their data${attackIsDomain ? ' in ' + attackScope.label : ''}`"></span>
+                  </div>
+                  <p class="rh-small" x-show="['partial', 'not-covered'].includes(techniqueState(d.record.id))">In scope: an analytic gets all its data once the applicable tables that are not collected are.</p>
+                  <p class="rh-small" x-show="techniqueState(d.record.id) === 'out-of-scope'" x-text="`Out of scope: every analytic needs a data component that none of ${attackIsDomain ? 'the ' + attackScope.label + ' sources' : 'your applicable sources'} provide.`"></p>
+                  <p class="rh-small"><a :href="techniqueUrl(d.record.id)" target="_blank" rel="noopener">On attack.mitre.org</a>
+                    <template x-if="d.parent"><span> · sub-technique of <a href="#" @click.prevent="selectTechnique(d.parent.id)" x-text="`${d.parent.id} ${d.parent.name}`"></a></span></template></p>
+
+                  <section class="detail-block">
+                    <h3>Analytics and the data they need</h3>
+                    <p class="rh-small" x-show="!d.analytics.length">ATT&amp;CK has no analytic with data components for this technique.</p>
+                    <ul class="plan-items" style="max-height: none">
+                      <template x-for="(a, i) in d.analytics" :key="i"><li>
+                        <i x-icon="a.complete ? 'circle-check' : 'circle-dashed'" :title="a.complete ? 'Every data component it needs is covered' : 'Not every data component it needs is covered'"></i>
+                        <span class="rh-small" x-text="`${a.platforms.join(', ')}${a.complete ? ' (complete)' : ''}:`"></span>
+                        <template x-for="c in a.components" :key="c.name"><span class="rh-st mx-chip" :class="componentLook(c.status).cls" :title="componentLook(c.status).text">
+                          <i x-icon="componentLook(c.status).icon"></i><span x-text="c.name"></span></span></template></li></template>
+                    </ul>
+                  </section>
+
+                  <section class="detail-block">
+                    <h3>Data components in this tenant</h3>
+                    <dl class="rh-status">
+                      <template x-for="c in d.components" :key="c.name">
+                        <div style="display: contents">
+                          <dt x-text="c.name"></dt>
+                          <dd><span x-text="componentLook(c.status).text"></span>
+                            <span class="cell-sub" x-show="c.coveredBy.length" x-text="`by ${c.coveredBy.join(', ')}`"></span>
+                            <span class="cell-sub" x-show="c.missing.length" x-text="`would be: ${c.missing.join(', ')}`"></span>
+                            <span class="cell-sub" x-show="c.notMeasured.length" x-text="`not measured: ${c.notMeasured.join(', ')}`"></span>
+                            <template x-for="e in c.elsewhere ?? []" :key="e"><span class="cell-sub" x-text="e"></span></template>
+                            <span class="cell-sub" x-show="c.status === 'not-in-baseline'">no table in the Log Baseline maps to this component, in any domain</span>
+                            <span class="cell-sub" x-show="c.status === 'not-applicable'">tables exist in the Log Baseline, but none of a connector in use or expected</span></dd>
+                        </div>
+                      </template>
+                    </dl>
+                  </section>
+
+                  <template x-if="d.subs.length">
+                    <section class="detail-block">
+                      <h3 x-text="`Sub-techniques (${d.subs.length})`"></h3>
+                      <ul class="plan-items" style="max-height: none">
+                        <template x-for="s in d.subs" :key="s.id"><li>
+                          <a href="#" @click.prevent="selectTechnique(s.id)" x-text="`${s.id} ${s.name}`"></a>
+                          <span class="rh-st mx-chip" :class="techniqueLook(s.id).cls"><i x-icon="techniqueLook(s.id).icon"></i><span x-text="techniqueLook(s.id).text"></span></span></li></template>
+                      </ul>
+                    </section>
+                  </template>
+                </aside>
+              </template>
+            </div>
+
+            <footer class="attrib">
+              <span><i x-icon="'layout-grid'"></i></span>
+              <span x-text="`MITRE ATT&CK® Enterprise ${attack.version}. ${attack.notice}`"></span>
+              <p x-text="`${attackData.license} ATT&CK® is a registered trademark of The MITRE Corporation; Log Source Prioritization is not affiliated with or endorsed by MITRE. Which tables provide which data component is the Log Baseline's mapping (${attributionLine}); the technique states are Log Source Prioritization's own logic.`"></p>
+            </footer>
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <!-- ============================================================ PROFILES (#/profiles) -->
+    <!-- List -->
+    <template x-if="!loading && route.view === 'profiles' && !profileView.editing">
+      <div class="rh-view">
+        <section class="rh-panel">
+          <div class="rh-panel-head">
+            <div><div class="rh-eyebrow">Your baselines</div><h2 class="rh-h2">Profiles</h2>
+              <div class="rh-panel-sub">A profile is your own set of changes on top of the Log Baseline: a layer of tables that matter to you, and per table a different value rule, tier,
+                retention or volume. It is shared by every tenant that selects it in Settings. The Log Baseline itself is never changed; a newer baseline keeps applying to everything a profile does not touch.</div></div>
+            <div class="rh-tools">
+              <label class="rh-btn rh-btn--secondary rh-btn--sm"><i x-icon="'upload'"></i>Import<input type="file" accept="application/json,.json" class="rh-sr-only" @change="importProfile($event)"></label>
+              <a class="rh-btn rh-btn--primary rh-btn--sm" href="#/profiles/new"><i x-icon="'plus'"></i>New profile</a>
+            </div>
+          </div>
+          <div class="rh-banner is-info" x-show="profileView.message" role="status"><i x-icon="'check'"></i><div x-text="profileView.message"></div></div>
+          <div class="rh-banner is-crit" x-show="profileView.error" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="profileView.error"></div></div>
+          <div class="rh-empty" x-show="profileView.list && !profileView.list.length">
+            <strong>No profiles yet.</strong>
+            <span>Start from a layer of the Log Baseline and adjust it:</span>
+            <div class="rh-line">
+              <a class="rh-btn rh-btn--secondary rh-btn--sm" href="#/profiles/new=minimum">From Minimum</a>
+              <a class="rh-btn rh-btn--secondary rh-btn--sm" href="#/profiles/new=recommended">From Recommended</a>
+              <a class="rh-btn rh-btn--secondary rh-btn--sm" href="#/profiles/new=plus">From Plus</a>
+              <a class="rh-btn rh-btn--ghost rh-btn--sm" href="#/profiles/new">Empty</a>
+            </div>
+          </div>
+          <template x-if="profiles.length">
+            <div class="rh-table-wrap"><table class="rh-table">
+              <thead><tr><th>Profile</th><th>Contents</th><th>Based on</th><th>Used by</th><th>To review</th><th></th></tr></thead>
+              <tbody><template x-for="p in profiles" :key="p.id"><tr>
+                <td class="is-primary"><a :href="`#/profiles/id=${encodeURIComponent(p.id)}`" x-text="p.name"></a><span class="cell-sub rh-mono" x-text="p.id"></span>
+                  <span class="cell-sub" x-show="p.description" x-text="p.description"></span></td>
+                <td x-text="profileSummary(p)"></td>
+                <td><span x-text="p.basedOn ? `Log Baseline ${p.basedOn.dataVersion}` : '—'"></span><span class="cell-sub" x-text="`updated ${fmtDate(p.updatedAt)}`"></span></td>
+                <td x-text="p.usedBy.length ? p.usedBy.join(', ') : 'no tenant'"></td>
+                <td><span class="rh-st" :class="p.drift.length ? 'is-stale' : 'is-active'"><i x-icon="p.drift.length ? 'git-compare' : 'check'"></i>
+                  <span x-text="p.drift.length ? `${p.drift.length} after a baseline change` : 'nothing'"></span></span></td>
+                <td class="rh-tools">
+                  <a class="rh-btn rh-btn--ghost rh-btn--sm" :href="`#/profiles/id=${encodeURIComponent(p.id)}`"><i x-icon="'pencil'"></i>Edit</a>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportProfile(p.id)"><i x-icon="'download'"></i>Export</button>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="deleteProfile(p)" :disabled="p.usedBy.length" :title="p.usedBy.length ? 'In use: select another profile for those tenants first' : ''"><i x-icon="'trash-2'"></i>Delete</button>
+                </td>
+              </tr></template></tbody>
+            </table></div>
+          </template>
+          <template x-for="p in brokenProfiles" :key="p.id">
+            <div class="rh-banner is-warn rh-mt"><i x-icon="'triangle-alert'"></i><div x-text="`${p.id}.json cannot be read: ${p.error}`"></div></div>
+          </template>
+          <p class="rh-small rh-mt" x-show="profileView.folder" x-text="`Stored in ${profileView.folder}. Export a profile to share it; the file says it is adapted from the Log Baseline (CC BY 4.0).`"></p>
+        </section>
+      </div>
+    </template>
+
+    <!-- Editor -->
+    <template x-if="!loading && route.view === 'profiles' && profileView.editing">
+      <div class="rh-view" x-data="{ get p() { return profileView.editing } }">
+        <section class="rh-panel rh-form">
+          <div class="rh-panel-head">
+            <div><div class="rh-eyebrow"><a href="#/profiles">Profiles</a> · <span x-text="profileView.isNew ? 'new' : p.id"></span></div>
+              <h2 class="rh-h2" x-text="p.name || 'New profile'"></h2>
+              <div class="rh-panel-sub" x-text="profileView.isNew ? 'Name it, choose the tables of its layer and change what you want per table. Nothing is saved until you press Save.'
+                : `Based on Log Baseline ${p.basedOn?.dataVersion ?? '?'}; saved ${fmtDateTime(p.updatedAt)}.`"></div></div>
+            <div class="rh-tools">
+              <span class="rh-chip tone-warn" x-show="profileDirty"><i x-icon="'pencil'"></i>Unsaved changes</span>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="!profileView.isNew" @click="exportProfile(p.id)" :disabled="profileDirty" :title="profileDirty ? 'Save first' : ''"><i x-icon="'download'"></i>Export</button>
+              <button type="button" class="rh-btn rh-btn--primary" @click="saveProfile()" :disabled="profileView.busy || (!profileDirty && !profileView.isNew)"><i x-icon="'save'"></i>Save</button>
+            </div>
+          </div>
+          <div class="rh-banner is-info" x-show="profileView.message" role="status"><i x-icon="'check'"></i><div x-text="profileView.message"></div></div>
+          <div class="rh-banner is-crit" x-show="profileView.error" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="profileView.error"></div></div>
+          <div class="classify-grid">
+            <label class="rh-form-field"><span class="rh-form-label">Name</span>
+              <span class="rh-field"><input type="text" x-model="p.name" @input="profileNameChanged()" maxlength="100" placeholder="Contoso logging policy" autocomplete="off"></span></label>
+            <label class="rh-form-field"><span class="rh-form-label">Id <span class="rh-small">· the file name</span></span>
+              <span class="rh-field"><input type="text" class="rh-mono" x-model="p.id" @input="profileView.idTouched = true" :disabled="!profileView.isNew" maxlength="64" autocomplete="off"></span></label>
+          </div>
+          <label class="rh-form-field"><span class="rh-form-label">Description <span class="rh-small">· optional; exported with the profile, so leave out customer names you do not want to share</span></span>
+            <span class="rh-field"><input type="text" x-model="p.description" maxlength="1000" autocomplete="off"></span></label>
+          <p class="rh-small" x-show="profileEntry?.usedBy?.length" x-text="`Used by ${profileEntry?.usedBy.join(', ')}.`"></p>
+        </section>
+
+        <!-- After a baseline change -->
+        <template x-if="profileDrift.length">
+          <section class="rh-panel">
+            <div class="rh-eyebrow">After a baseline change</div><h2 class="rh-h2">To review</h2>
+            <div class="rh-panel-sub rh-mb">The Log Baseline moved since these changes were made. Take its value, or keep yours; then save.</div>
+            <ul class="rh-list">
+              <template x-for="d in profileDrift" :key="d.table + (d.field ?? '') + d.kind">
+                <li class="rh-line" :class="{ 'is-muted': driftResolved(d) }">
+                  <span class="rh-st" :class="d.kind === 'conflict' ? 'is-stale' : 'is-expected'"><i x-icon="driftLook(d.kind).icon"></i><span x-text="driftLook(d.kind).text"></span></span>
+                  <span x-text="d.message"></span>
+                  <template x-if="!driftResolved(d)"><span class="rh-tools">
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="acceptUpstream(d)" x-text="d.kind === 'gone' ? 'Remove from profile' : d.kind === 'in-baseline' ? 'Use the baseline record' : 'Take the baseline value'"></button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="d.kind === 'conflict'" @click="keepMine(d)">Keep mine</button></span></template>
+                  <span class="rh-small" x-show="driftResolved(d)">resolved, save to keep</span>
+                </li>
+              </template>
+            </ul>
+          </section>
+        </template>
+
+        <div class="rh-grid-2">
+          <section class="rh-panel">
+            <div class="rh-panel-head"><div><div class="rh-eyebrow">Your layer</div><h2 class="rh-h2" x-text="`${p.layer.length} table${p.layer.length === 1 ? '' : 's'}`"></h2>
+              <div class="rh-panel-sub">Coverage is reported for this layer next to the Log Baseline's, and a tenant can headline it (Settings). A gap in it weighs +20 in the score
+                (Minimum +25, Recommended +15, Plus +8; the higher one counts). Microsoft connectors with tables in it are expected.</div></div></div>
+            <div class="rh-line">
+              <span class="rh-small">Add a layer of the Log Baseline:</span>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="addLayerToProfile('minimum')">Minimum</button>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="addLayerToProfile('recommended')">Recommended</button>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="addLayerToProfile('plus')">Plus</button>
+              <button type="button" class="rh-link" x-show="p.layer.length" @click="clearProfileLayer()">Clear</button>
+            </div>
+            <ul class="plan-items rh-mt" style="max-height: 320px">
+              <template x-for="t in profileLayerTables" :key="t.name"><li>
+                <span class="rh-mono" x-text="t.name"></span> <span class="rh-small" x-text="t.record ? `· ${t.record.valueRule ?? ''} · ${t.record.connector}` : '· added by this profile'"></span>
+                <button type="button" class="rh-link rh-link--quiet" @click="toggleProfileLayer(t.name)" :aria-label="`Remove ${t.name} from the layer`"><i x-icon="'x'"></i></button></li></template>
+            </ul>
+            <p class="rh-small" x-show="!p.layer.length">Empty: add a Log Baseline layer above, or tables from the catalog below.</p>
+          </section>
+          <section class="rh-panel">
+            <div class="rh-eyebrow">Changed tables</div><h2 class="rh-h2" x-text="`${changedProfileTables.length} table${changedProfileTables.length === 1 ? '' : 's'}`"></h2>
+            <div class="rh-panel-sub rh-mb">Fields this profile sets differently from the Log Baseline. Tenants see both values in the Tables view.</div>
+            <ul class="plan-items" style="max-height: 320px">
+              <template x-for="name in changedProfileTables" :key="name"><li>
+                <span class="rh-mono" x-text="name"></span>
+                <button type="button" class="rh-link rh-link--quiet" @click="startProfileChange(baseline.tables.find(t => t.tableName === name))" :aria-label="`Edit the change to ${name}`" title="Edit"><i x-icon="'pencil'"></i></button>
+                <button type="button" class="rh-link rh-link--quiet" @click="removeProfileChange(name)" :aria-label="`Undo the changes to ${name}`" title="Undo: back to the Log Baseline"><i x-icon="'undo-2'"></i></button>
+                <span class="cell-sub" x-text="changeSummary(name) + (p.tables[name].note ? ` (${p.tables[name].note})` : '')"></span></li></template>
+            </ul>
+            <template x-if="p.additions.length">
+              <div class="rh-mt"><div class="rh-small">Added tables (not in the Log Baseline)</div>
+                <ul class="plan-items"><template x-for="name in profileAdditionNames()" :key="name"><li><span class="rh-mono" x-text="name"></span>
+                  <button type="button" class="rh-link rh-link--quiet" @click="removeProfileAddition(name)" :aria-label="`Remove ${name}`"><i x-icon="'x'"></i></button></li></template></ul></div>
+            </template>
+            <p class="rh-small rh-mt">Tables the Log Baseline does not have go under <span class="rh-mono">additions</span> in an exported file (full records, as a classification in the Tables view), then Import.</p>
+          </section>
+        </div>
+
+        <!-- Change one table -->
+        <template x-if="profileView.change">
+          <form id="profile-change" class="rh-panel rh-form" @submit.prevent="applyProfileChange()" novalidate x-data="{ get c() { return profileView.change } }">
+            <div><div class="rh-eyebrow">Change for this profile</div><h2 class="rh-h2 rh-mono" x-text="c.table"></h2>
+              <div class="rh-panel-sub" x-text="`${c.record.connector}. The Log Baseline's value is under each field; a field left at it is not changed.`"></div></div>
+            <div class="classify-grid">
+              <template x-for="f in profileFieldsFor()" :key="f.key">
+                <label class="rh-form-field"><span class="rh-form-label" x-text="f.label"></span>
+                  <span class="rh-select"><select x-model="c.form[f.key]">
+                    <option value="" x-show="f.optional">none</option>
+                    <template x-for="o in f.options" :key="o.value"><option :value="o.value" x-text="o.text" :selected="o.value === c.form[f.key]"></option></template></select></span>
+                  <span class="rh-small" :class="{ 'is-short': c.form[f.key] !== (c.record[f.key] == null ? '' : String(c.record[f.key])) }"
+                        x-text="`Log Baseline: ${c.record[f.key] == null ? 'none' : f.key === 'domainId' ? domainLabel(c.record[f.key]) : c.record[f.key]}`"></span></label>
+              </template>
+            </div>
+            <label class="rh-form-field"><span class="rh-form-label">Note <span class="rh-small">· why (optional)</span></span>
+              <span class="rh-field"><input type="text" x-model="c.note" maxlength="500" placeholder="Policy v3 §4.2: one year for authentication logs" autocomplete="off"></span></label>
+            <div class="rh-banner is-crit" x-show="profileView.changeError" role="alert"><i x-icon="'octagon-x'"></i><div x-text="profileView.changeError"></div></div>
+            <div class="rh-line"><button type="submit" class="rh-btn rh-btn--primary rh-btn--sm"><i x-icon="'check'"></i>Apply to the profile</button>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="profileView.change = null">Cancel</button>
+              <span class="rh-small">Applied changes are saved with the Save button.</span></div>
+          </form>
+        </template>
+
+        <!-- The catalog -->
+        <section class="rh-panel rh-panel--flush">
+          <div class="filter-bar" role="search" style="padding: 16px">
+            <label class="rh-search"><i x-icon="'search'"></i><input type="search" x-model="profileView.text" placeholder="Table or connector" aria-label="Search the Log Baseline"></label>
+            <label class="rh-select"><select x-model="profileView.scope" aria-label="Which tables"><option value="all">All Log Baseline tables</option><option value="profile">In this profile</option></select></label>
+            <label class="rh-select"><select x-model="profileView.domain" aria-label="Domain"><option value="">All domains</option>
+              <template x-for="d in profileDomains" :key="d.id"><option :value="d.id" x-text="d.label" :selected="d.id === profileView.domain"></option></template></select></label>
+            <label class="rh-check"><input type="checkbox" x-model="profileView.legacy"> Legacy and deprecated</label>
+            <div class="filter-end"><span class="rh-small" x-text="`${profileCatalog.length} tables`"></span></div>
+          </div>
+          <div class="rh-table-wrap"><table class="rh-table">
+            <thead><tr><th>In layer</th><th>Table</th><th>Baseline layer</th><th>Value</th><th>Tier</th><th class="is-num">Retention</th><th>Volume</th><th>Domain</th><th></th></tr></thead>
+            <tbody><template x-for="t in profileCatalog.slice(0, profileView.limit)" :key="t.tableName"><tr>
+              <td><input type="checkbox" :checked="inProfileLayer(t.tableName)" @change="toggleProfileLayer(t.tableName)" :aria-label="`${t.tableName} in the profile layer`"></td>
+              <td class="is-primary"><span class="rh-mono" x-text="t.tableName"></span><span class="cell-sub" x-text="t.connector + (t.status ? ` · ${t.status}` : '')"></span></td>
+              <td x-text="t.inLayer ? layerLabel(t.inLayer) : '—'"></td>
+              <td :class="{ 'is-changed': profileChanged(t, 'valueRule') || profileChanged(t, 'classification') }" x-text="profileEffective(t, 'valueRule') ?? '—'"></td>
+              <td :class="{ 'is-changed': profileChanged(t, 'recommendedTier') || profileChanged(t, 'tierRule') }" x-text="`${tierLabel(profileEffective(t, 'recommendedTier'))}${profileEffective(t, 'tierRule') ? ' · ' + profileEffective(t, 'tierRule') : ''}`"></td>
+              <td class="is-num" :class="{ 'is-changed': profileChanged(t, 'recommendedRetentionDays') }" x-text="`${profileEffective(t, 'recommendedRetentionDays')} d`"></td>
+              <td :class="{ 'is-changed': profileChanged(t, 'volumeClass') }" x-text="volumeLabel(profileEffective(t, 'volumeClass'))"></td>
+              <td :class="{ 'is-changed': profileChanged(t, 'domainId') }" x-text="domainLabel(profileEffective(t, 'domainId'))"></td>
+              <td style="white-space: nowrap"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="startProfileChange(t)" :aria-label="`Change ${t.tableName} in this profile`"><i x-icon="'pencil'"></i><span x-text="p.tables[t.tableName] ? 'Edit' : 'Change'"></span></button></td>
+            </tr></template></tbody>
+          </table></div>
+          <div class="rh-line" style="padding: 12px 16px" x-show="profileCatalog.length > profileView.limit">
+            <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="profileView.limit = profileCatalog.length" x-text="`Show all ${profileCatalog.length}`"></button></div>
+          <p class="rh-small" style="padding: 0 16px 16px">Values in <span class="is-changed">this style</span> are changed by the profile. The classification is the Log Baseline's (by Truls, infernux.no, CC BY 4.0) unless your profile changes it.</p>
+        </section>
+      </div>
+    </template>
+
+    <!-- ============================================================ SETUP WIZARD (#/setup/<step>) -->
+    <!-- 1. welcome -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'welcome'">
+      <div class="rh-view setup">
+        <section class="rh-panel rh-form">
+          <div>
+            <div class="rh-eyebrow">Step 1 of 6 · Welcome</div>
+            <h2 class="rh-h2">Log Source Prioritization</h2>
+            <div class="rh-panel-sub">Which Microsoft Sentinel and Defender XDR tables in your tenant receive data, how that compares with the Log Baseline, and which log sources to prioritise.</div>
+          </div>
+          <ul class="setup-points">
+            <li><i x-icon="'database'"></i><span><b>Inventory</b>: the workspace and Defender XDR tables, their plan and retention, and which ones received data recently.</span></li>
+            <li><i x-icon="'list-ordered'"></i><span><b>Coverage and priorities</b>: the tables the Log Baseline recommends that are not collected yet, ranked with the reasons for each rank.</span></li>
+            <li><i x-icon="'file-lock'"></i><span><b>No log content</b> leaves Microsoft: only counts, sizes and timestamps per table, and vendor and product names in shared tables.</span></li>
+            <li><i x-icon="'house'"></i><span><b>Runs on your machine</b>, with your own sign-in.</span></li>
+          </ul>
+          <div class="rh-banner is-info"><i x-icon="'shield-check'"></i>
+            <div>Everything stays on this machine, in the data folder (the data volume when you run the container). Log Source Prioritization has no backend; nothing is sent
+              outside of the container. Sign-in tokens are kept in memory only.
+              <a :href="docsUrl('privacy/')" target="_blank" rel="noopener">Privacy statement</a></div></div>
+          <div class="rh-line">
+            <a class="rh-btn rh-btn--primary" href="#/setup/app">Continue<i x-icon="'arrow-right'"></i></a>
+            <button type="button" class="rh-btn rh-btn--secondary" x-show="demoTenant" @click="exploreDemo()"><i x-icon="'flask-conical'"></i>Explore with demo data</button>
+          </div>
+          <p class="rh-small" x-show="demoTenant">The demo data is a fictitious tenant, Contoso. It is read-only and clearly marked.</p>
+        </section>
+      </div>
+    </template>
+
+    <!-- 2. how to sign in (own app registration, or Microsoft's apps as quick start) -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'app'">
+      <div class="rh-grid-2 setup">
+        <form class="rh-panel rh-form" @submit.prevent="submitApp()" novalidate>
+          <div>
+            <div class="rh-eyebrow">Step 2 of 6 · How to sign in</div>
+            <h2 class="rh-h2">How to sign in</h2>
+            <div class="rh-panel-sub">Both options sign in through your browser and keep tokens in memory only, and Log Source Prioritization only reads. They differ in whose app the consent goes to.</div>
+          </div>
+          <fieldset class="rh-options">
+            <legend class="rh-sr-only">Sign-in option</legend>
+            <label class="rh-option">
+              <input type="radio" name="signIn" value="own-app" x-model="setup.form.signIn">
+              <span><b>Your own app registration</b> <span class="rh-chip tone-info rh-chip--sm">Recommended</span>
+                <span class="rh-option-text">An app registration you create in your tenant (with the script from the setup guide, about a minute). Consent covers only this tool; you control who may use it and can delete it when done.</span></span>
+            </label>
+            <label class="rh-option">
+              <input type="radio" name="signIn" value="microsoft-apps" x-model="setup.form.signIn">
+              <span><b>Microsoft's apps</b> <span class="rh-chip tone-neutral rh-chip--sm">Quick start</span>
+                <span class="rh-option-text">No app registration: signs in as Microsoft Graph Command Line Tools and Microsoft Azure PowerShell, the apps behind <span class="rh-mono">Connect-MgGraph</span> and <span class="rh-mono">Connect-AzAccount</span>. Consent given to Graph Command Line Tools also applies to everyone's <span class="rh-mono">Connect-MgGraph</span> in your tenant.</span></span>
+            </label>
+          </fieldset>
+          <label class="rh-form-field">
+            <span class="rh-form-label">Tenant ID <span class="rh-small">· Microsoft Entra admin center → Overview, or a domain such as contoso.onmicrosoft.com</span></span>
+            <span class="rh-field" :class="{ 'is-invalid': !!setupErrors.tenant }"><input type="text" class="rh-mono" x-model="setup.form.tenant" @change="lookupTenant()"
+                   placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" spellcheck="false" :aria-invalid="!!setupErrors.tenant"></span>
+            <span class="rh-small" x-show="setup.lookup.busy">Looking up the tenant ID…</span>
+            <span class="rh-form-ok" x-show="!setup.lookup.busy && setup.lookup.tenantId && setup.lookup.input === setup.form.tenant.trim()"><i x-icon="'check'"></i>
+              <span>Tenant ID <span class="rh-mono" x-text="setup.lookup.tenantId"></span></span></span>
+            <span class="rh-form-error" x-show="setupErrors.tenant" x-text="setupErrors.tenant"></span>
+          </label>
+          <label class="rh-form-field" x-show="setup.form.signIn === 'own-app'">
+            <span class="rh-form-label">Application (client) ID <span class="rh-small">· App registrations → Log Source Prioritization (local) → Overview</span></span>
+            <span class="rh-field" :class="{ 'is-invalid': !!setupErrors.clientId }"><input type="text" class="rh-mono" x-model="setup.form.clientId"
+                   placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" spellcheck="false" :aria-invalid="!!setupErrors.clientId"></span>
+            <span class="rh-form-error" x-show="setupErrors.clientId" x-text="setupErrors.clientId"></span>
+          </label>
+          <label class="rh-form-field">
+            <span class="rh-form-label">Display name</span>
+            <span class="rh-field"><input type="text" x-model="setup.form.displayName" @input="syncSetupAlias()" placeholder="Contoso production" autocomplete="off"></span>
+          </label>
+          <label class="rh-form-field">
+            <span class="rh-form-label">Alias <span class="rh-small">· the data folder: lowercase letters, digits and dashes</span></span>
+            <span class="rh-field" :class="{ 'is-invalid': !!setupErrors.alias }"><input type="text" class="rh-mono" x-model="setup.form.alias" @input="setup.form.aliasTouched = true"
+                   placeholder="contoso" autocomplete="off" spellcheck="false" :aria-invalid="!!setupErrors.alias" :readonly="!!setup.alias" :title="setup.alias ? 'The alias of a saved tenant cannot change' : null"></span>
+            <span class="rh-form-error" x-show="setupErrors.alias" x-text="setupErrors.alias"></span>
+          </label>
+          <div class="rh-banner is-crit" x-show="setup.error" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="setup.error"></div></div>
+          <div class="rh-line">
+            <a class="rh-btn rh-btn--ghost" href="#/setup/welcome"><i x-icon="'arrow-left'"></i>Back</a>
+            <button type="submit" class="rh-btn rh-btn--primary" :disabled="setup.saving || setup.lookup.busy"><span x-text="setup.saving ? 'Saving…' : 'Continue'"></span><i x-icon="'arrow-right'"></i></button>
+          </div>
+        </form>
+
+        <template x-if="setup.form.signIn === 'own-app'">
+          <section class="rh-panel rh-form">
+            <div>
+              <div class="rh-eyebrow">Redirect URI</div>
+              <h2 class="rh-h2">Register this redirect URI</h2>
+              <div class="rh-panel-sub">In the app registration: Authentication → Add a platform → <b>Mobile and desktop applications</b>.</div>
+            </div>
+            <div class="rh-line">
+              <span class="rh-field setup-copy"><input type="text" class="rh-mono" :value="redirectUri" readonly aria-label="Redirect URI" @focus="$event.target.select()"></span>
+              <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="copyText(redirectUri, 'redirect')"><i x-icon="setup.copied === 'redirect' ? 'check' : 'copy'"></i><span x-text="setup.copied === 'redirect' ? 'Copied' : 'Copy'"></span></button>
+            </div>
+            <p class="rh-small">Not under <i>Web</i> (that platform wants a client secret) and not under <i>Single-page application</i>.
+              Leave "Allow public client flows" off.</p>
+            <p class="rh-small"><b>Why recommended:</b> the consent covers only this tool, you decide who may use it (assignment required), and you delete it when you are done.</p>
+            <a class="rh-link" :href="docsUrl('setup/#create-the-app-registration')" target="_blank" rel="noopener"><i x-icon="'external-link'"></i>How to create the app registration</a>
+          </section>
+        </template>
+        <template x-if="setup.form.signIn === 'microsoft-apps'">
+          <section class="rh-panel rh-form">
+            <div>
+              <div class="rh-eyebrow">Quick start</div>
+              <h2 class="rh-h2">What the quick start means</h2>
+              <div class="rh-panel-sub">Good for a first look in your own or a lab tenant. For regular or shared use, create your own app registration.</div>
+            </div>
+            <ul class="setup-points">
+              <li><i x-icon="'log-in'"></i><span><b>Two sign-ins in a row</b>: Microsoft Graph Command Line Tools for the Defender XDR tables, then Microsoft Azure PowerShell for the workspaces and Log Analytics. The second one is usually only a click.</span></li>
+              <li><i x-icon="'key-round'"></i><span><b>Consent goes to Microsoft's app.</b> An administrator consents to the security permission (ThreatHunting.Read.All) for Graph Command Line Tools; that consent also applies to everyone's <span class="rh-mono">Connect-MgGraph</span> in your tenant.</span></li>
+              <li><i x-icon="'shield-question'"></i><span><b>Depends on Microsoft.</b> It works within what Microsoft allows these apps to do, and only if your Conditional Access policies allow them. Your sign-in logs show both apps signing in from a browser.</span></li>
+              <li><i x-icon="'clock'"></i><span><b>The consent stays</b> until an administrator removes it; Microsoft's app itself cannot be deleted. A token for Graph Command Line Tools can also carry permissions consented to it earlier for other work; Log Source Prioritization only sends the read requests listed in the next step.</span></li>
+              <li><i x-icon="'memory-stick'"></i><span><b>Same handling of tokens</b>: in memory only, never on disk; no Azure CLI or PowerShell modules are used.</span></li>
+            </ul>
+            <a class="rh-link" :href="docsUrl('setup/#choose-how-to-sign-in')" target="_blank" rel="noopener"><i x-icon="'external-link'"></i>Compare the two options</a>
+          </section>
+        </template>
+      </div>
+    </template>
+
+    <!-- 3. sign in -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'signin'">
+      <div class="rh-grid-2 setup">
+        <section class="rh-panel rh-form">
+          <div>
+            <div class="rh-eyebrow" x-text="isQuickStart ? 'Step 3 of 6 · Sign in · Quick start' : 'Step 3 of 6 · Sign in'"></div>
+            <h2 class="rh-h2" x-text="`Sign in to ${setupTenant?.displayName ?? setup.alias}`"></h2>
+            <div class="rh-panel-sub" x-show="!isQuickStart">Your browser goes to the Microsoft sign-in page of your tenant. MFA and Conditional Access apply as usual.</div>
+            <div class="rh-panel-sub" x-show="isQuickStart">Two sign-ins in a row on the Microsoft sign-in page: Microsoft Graph Command Line Tools, then Microsoft Azure PowerShell.
+              Pick the same account both times. MFA and Conditional Access apply as usual.</div>
+          </div>
+          <template x-if="setupNotice && !setupNotice.ok">
+            <div class="rh-banner is-crit" role="alert"><i x-icon="'octagon-x'"></i>
+              <div><b>Sign-in failed</b>
+                <div class="rh-pre" x-text="setupNotice.hint ?? setupNotice.message"></div>
+                <div class="rh-small rh-mono rh-mt-xs" x-show="setupNotice.hint" x-text="setupNotice.message"></div>
+                <div class="rh-small rh-mt-xs" x-show="setupNotice.code || setupNotice.correlationId">
+                  <span class="rh-mono" x-text="setupNotice.code"></span><span x-show="setupNotice.correlationId"> · correlation ID <span class="rh-mono" x-text="setupNotice.correlationId"></span></span></div>
+                <a :href="docsUrl('troubleshooting/#sign-in-errors')" target="_blank" rel="noopener">What this error means</a></div></div>
+          </template>
+          <template x-if="setupNotice && setupNotice.ok && !signedInAs(setup.alias)">
+            <div class="rh-banner is-info" role="status"><i x-icon="'check'"></i><div x-text="setupNotice.message"></div></div>
+          </template>
+          <template x-if="signedInAs(setup.alias)">
+            <div class="rh-banner is-info" role="status"><i x-icon="'log-in'"></i>
+              <div>Signed in<span x-show="signedInAs(setup.alias)?.upn"> as <span class="rh-mono" x-text="signedInAs(setup.alias)?.upn"></span></span>.</div></div>
+          </template>
+          <div class="rh-line">
+            <a class="rh-btn rh-btn--ghost" href="#/setup/app"><i x-icon="'arrow-left'"></i>Back</a>
+            <template x-if="!signedInAs(setup.alias)">
+              <button type="button" class="rh-btn rh-btn--primary" @click="signIn(setup.alias, 'setup')"><i x-icon="'log-in'"></i>Sign in with Microsoft</button>
+            </template>
+            <template x-if="signedInAs(setup.alias)">
+              <a class="rh-btn rh-btn--primary" href="#/setup/workspaces">Continue<i x-icon="'arrow-right'"></i></a>
+            </template>
+            <button type="button" class="rh-link" x-show="signedInAs(setup.alias)" @click="signIn(setup.alias, 'setup')">Use another account</button>
+          </div>
+          <template x-if="!isQuickStart">
+            <div class="rh-fix">
+              <p><b>Admin consent</b> · an administrator approves the permissions once for the whole tenant (Global, Cloud Application or
+                Application Administrator). Signing in as that administrator shows the prompt; for someone else, send the link.</p>
+              <div class="rh-line rh-mt-xs">
+                <button type="button" class="rh-link" :disabled="!adminConsentUrl()" @click="location.href = adminConsentUrl()"><i x-icon="'key-round'"></i>Grant admin consent…</button>
+                <button type="button" class="rh-link" :disabled="!adminConsentUrl()" @click="copyText(adminConsentUrl(), 'consent')"><i x-icon="setup.copied === 'consent' ? 'check' : 'copy'"></i><span x-text="setup.copied === 'consent' ? 'Copied' : 'Copy link for an admin'"></span></button>
+              </div>
+            </div>
+          </template>
+          <template x-if="isQuickStart">
+            <div class="rh-fix">
+              <p><b>Admin consent</b> · the security permission needs an administrator's consent for Microsoft Graph Command Line Tools
+                (Global, Privileged Role, Cloud Application or Application Administrator). With <b>Sign in and consent</b>, Microsoft shows the prompt.
+                Tick "Consent on behalf of your organization" only if everyone's Graph PowerShell in this tenant may have this read permission;
+                otherwise use your own app registration.</p>
+              <p class="rh-mt-xs">Not an administrator? Ask one to open Log Source Prioritization on their computer and choose <b>Sign in and consent</b> once,
+                or use your own app registration.</p>
+              <div class="rh-line rh-mt-xs">
+                <button type="button" class="rh-link" @click="signIn(setup.alias, 'setup', true)"><i x-icon="'key-round'"></i>Sign in and consent…</button>
+                <a class="rh-link" href="#/setup/app" @click.prevent="reconnectTenant(); setup.form.signIn = 'own-app'"><i x-icon="'arrow-left'"></i>Use your own app registration</a>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <section class="rh-panel">
+          <div class="rh-panel-head">
+            <div>
+              <div class="rh-eyebrow">What the sign-in is used for</div>
+              <h2 class="rh-h2">Permissions</h2>
+              <div class="rh-panel-sub">Delegated: Log Source Prioritization only reads, and never more than your own account may.</div>
+            </div>
+          </div>
+          <div class="rh-table-wrap">
+            <table class="rh-table">
+              <thead><tr><th>Permission</th><th>Used to</th></tr></thead>
+              <tbody>
+                <template x-for="p in permissions" :key="p.api + p.name">
+                  <tr><td><span class="rh-mono" x-text="p.name"></span>
+                      <div class="rh-small" x-text="isQuickStart ? `${p.api} · via ${quickStartApp(p.api)}` : p.api"></div></td><td x-text="p.why"></td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <p class="rh-small rh-mt">Your account also needs roles: <b>Log Analytics Reader</b> or <b>Microsoft Sentinel Reader</b> on each workspace, and a
+            Defender XDR role with advanced hunting (<b>Security Reader</b>, or Unified RBAC "Security data basics (read)"). With only one of them, the app collects what it can and says what it could not read.</p>
+        </section>
+      </div>
+    </template>
+
+    <!-- 4. workspaces -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'workspaces'">
+      <div class="rh-view setup">
+        <section class="rh-panel rh-form">
+          <div class="rh-panel-head">
+            <div>
+              <div class="rh-eyebrow">Step 4 of 6 · Workspaces</div>
+              <h2 class="rh-h2">Microsoft Sentinel workspaces</h2>
+              <div class="rh-panel-sub">The Log Analytics workspaces in the subscriptions you can see. Select the ones whose tables to include.</div>
+            </div>
+            <div class="rh-tools"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="setup.discover.busy" @click="discoverWorkspaces()"><i x-icon="'refresh-cw'"></i>Refresh list</button></div>
+          </div>
+
+          <div class="rh-empty" x-show="setup.discover.busy"><strong>Reading subscriptions and workspaces</strong>This takes a few seconds per subscription.</div>
+          <template x-if="setup.discover.error && setup.discover.status === 401">
+            <div class="rh-banner is-warn" role="alert"><i x-icon="'log-out'"></i>
+              <div><span x-text="setup.discover.error"></span> <a href="#/setup/signin">Sign in again</a></div></div>
+          </template>
+
+          <template x-if="setup.discover.result">
+            <div class="rh-form">
+              <p class="rh-small" x-text="`${setup.discover.result.subscriptions} subscription${setup.discover.result.subscriptions === 1 ? '' : 's'} · ${setup.discover.result.workspaces.length} workspace${setup.discover.result.workspaces.length === 1 ? '' : 's'}`"></p>
+              <template x-if="discoveredSentinel.length">
+                <div class="rh-table-wrap">
+                  <table class="rh-table">
+                    <thead><tr><th><span class="rh-sr-only">Include</span></th><th>Workspace</th><th>Resource group</th><th>Subscription</th><th>Region</th><th>Sentinel</th></tr></thead>
+                    <tbody>
+                      <template x-for="w in discoveredSentinel" :key="w.workspaceId">
+                        <tr :class="{ 'is-selected': setup.discover.selected[w.workspaceId] }">
+                          <td><label class="rh-check"><input type="checkbox" x-model="setup.discover.selected[w.workspaceId]" :disabled="setup.discover.none" @change="setup.discover.none = false" :aria-label="`Include ${w.workspaceName}`"></label></td>
+                          <td class="is-primary rh-mono" x-text="w.workspaceName"></td>
+                          <td class="rh-mono" x-text="w.resourceGroup"></td>
+                          <td><span x-text="w.subscriptionName"></span>
+                            <span class="rh-chip tone-neutral rh-chip--sm" x-show="w.subscriptionState !== 'Enabled'" x-text="`Subscription ${w.subscriptionState.toLowerCase()}`" title="Reads still work in this subscription state"></span></td>
+                          <td x-text="w.location ?? '—'"></td>
+                          <td><span class="rh-chip rh-chip--sm" :class="sentinelLook(w.sentinel).cls"><i x-icon="sentinelLook(w.sentinel).icon"></i><span x-text="sentinelLook(w.sentinel).text"></span></span></td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+              <div class="rh-empty" x-show="!discoveredSentinel.length"><strong>No workspace with Microsoft Sentinel found</strong>
+                Choose <b>No Sentinel workspace</b> to assess Defender XDR tables only, or paste a workspace below if you have a role on it but not on its subscription.</div>
+              <template x-if="discoveredOther.length">
+                <details class="plan-batch">
+                  <summary><i x-icon="'chevron-right'"></i><span x-text="`Workspaces without Microsoft Sentinel (${discoveredOther.length})`"></span></summary>
+                  <ul class="plan-items">
+                    <template x-for="w in discoveredOther" :key="w.workspaceId">
+                      <li><label class="rh-check"><input type="checkbox" x-model="setup.discover.selected[w.workspaceId]" :disabled="setup.discover.none" @change="setup.discover.none = false">
+                        <span class="rh-mono" x-text="w.workspaceName"></span> <span class="rh-small" x-text="`· ${w.resourceGroup} · ${w.subscriptionName}`"></span></label></li>
+                    </template>
+                  </ul>
+                </details>
+              </template>
+              <template x-if="setup.discover.result.warnings.length">
+                <details class="plan-batch">
+                  <summary><i x-icon="'chevron-right'"></i><span x-text="`Not everything could be read (${setup.discover.result.warnings.length})`"></span></summary>
+                  <ul class="plan-items"><template x-for="w in setup.discover.result.warnings" :key="w"><li class="rh-small" x-text="w"></li></template></ul>
+                </details>
+              </template>
+            </div>
+          </template>
+
+          <template x-if="setup.discover.loaded">
+            <div class="rh-form">
+              <label class="rh-form-field">
+                <span class="rh-form-label">Workspace not listed? <span class="rh-small">· paste its resource ID or portal URL</span></span>
+                <span class="rh-line">
+                  <span class="rh-field setup-copy"><input type="text" class="rh-mono" x-model="setup.discover.manual" @keydown.enter.prevent="addManualWorkspace()"
+                         placeholder="/subscriptions/…/resourceGroups/…/providers/Microsoft.OperationalInsights/workspaces/…" autocomplete="off" spellcheck="false"></span>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="!parsedWorkspace(setup.discover.manual)" @click="addManualWorkspace()"><i x-icon="'plus'"></i>Add</button>
+                </span>
+              </label>
+              <template x-for="id in setup.discover.manualIds" :key="id">
+                <div class="rh-line"><span class="rh-form-ok"><i x-icon="'check'"></i><span class="rh-mono" x-text="manualLabel(id)"></span></span>
+                  <button type="button" class="rh-link rh-link--quiet" @click="setup.discover.manualIds = setup.discover.manualIds.filter(x => x !== id)"><i x-icon="'trash-2'"></i>Remove</button></div>
+              </template>
+              <label class="rh-check"><input type="checkbox" x-model="setup.discover.none" @change="toggleNoWorkspace()"> No Sentinel workspace (Defender XDR only)</label>
+            </div>
+          </template>
+
+          <div class="rh-banner is-crit" x-show="setup.discover.error && setup.discover.status !== 401" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="setup.discover.error"></div></div>
+          <div class="rh-line">
+            <a class="rh-btn rh-btn--ghost" href="#/setup/signin"><i x-icon="'arrow-left'"></i>Back</a>
+            <button type="button" class="rh-btn rh-btn--primary" :disabled="setup.saving || setup.discover.busy || !setup.discover.loaded" @click="saveWorkspaces()">
+              <span x-text="setup.saving ? 'Saving…' : setup.discover.none ? 'Continue without a workspace' : `Continue with ${selectedWorkspaceIds.length} workspace${selectedWorkspaceIds.length === 1 ? '' : 's'}`"></span><i x-icon="'arrow-right'"></i></button>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <!-- 5. collect -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'collect'">
+      <div class="rh-grid-2 setup">
+        <section class="rh-panel rh-form">
+          <div>
+            <div class="rh-eyebrow">Step 5 of 6 · Collect</div>
+            <h2 class="rh-h2">First collection</h2>
+            <div class="rh-panel-sub">Reads the workspace tables with their plan and retention, the ingestion per table from the Usage table, and the Defender XDR tables with their row counts.
+              In CommonSecurityLog and Syslog it counts rows per product (vendor and product names; facility and process for Syslog). No log content leaves Microsoft: only counts, sizes, timestamps and those names.</div>
+          </div>
+          <label class="rh-form-field">
+            <span class="rh-form-label">Activity window <span class="rh-small">· a table that received data in this window counts as receiving data</span></span>
+            <span class="rh-select rh-field--short"><select x-model.number="setup.collect.activityDays" :disabled="jobRunning">
+              <option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></span>
+          </label>
+          <label class="rh-form-field">
+            <span class="rh-form-label">Defender XDR window <span class="rh-small">· up to 30 days: advanced hunting keeps 30 days of Defender XDR data</span></span>
+            <span class="rh-field rh-field--num"><input type="number" min="1" max="30" x-model.number="setup.collect.xdrActivityDays" :disabled="jobRunning" aria-label="Defender XDR window in days"> days</span>
+          </label>
+          <p class="rh-small">Basic and Auxiliary tables are only probed when you turn that on in Settings: those queries are billed per GB scanned.</p>
+          <div class="rh-banner is-crit" x-show="jobError" role="alert"><i x-icon="'octagon-x'"></i><div x-text="jobError"></div></div>
+          <div class="rh-line">
+            <a class="rh-btn rh-btn--ghost" href="#/setup/workspaces"><i x-icon="'arrow-left'"></i>Back</a>
+            <button type="button" class="rh-btn rh-btn--primary" :disabled="jobRunning" @click="startCollection()"><i x-icon="'play'"></i><span x-text="setupJob && setupJob.state !== 'running' ? 'Start again' : 'Start collection'"></span></button>
+            <button type="button" class="rh-btn rh-btn--ghost" x-show="jobRunning" @click="cancelJob()">Cancel</button>
+          </div>
+        </section>
+
+        <section class="rh-panel job">
+          <div class="rh-panel-head">
+            <div><div class="rh-eyebrow">Progress</div><h2 class="rh-h2" x-text="setupJob ? jobLabel(setupJob.kind) : 'Not started'"></h2></div>
+            <template x-if="setupJob"><span class="rh-chip" :class="jobStateClass(setupJob.state)"><i x-icon="jobStateIcon(setupJob.state)"></i><span x-text="jobStateText(setupJob.state)"></span></span></template>
+          </div>
+          <template x-if="!setupJob">
+            <p class="rh-small" x-text="`Each stage shows here as it runs: ${collectStages.join(', ')}, then the assessment.`"></p>
+          </template>
+          <template x-if="setupJob">
+            <div class="rh-form">
+              <ol class="rh-stages">
+                <template x-for="s in setupJob.stages" :key="s.name">
+                  <li class="rh-stage" :class="`is-${s.state}`" :title="stageLook(s.state).text">
+                    <i x-icon="stageLook(s.state).icon"></i>
+                    <span class="rh-stage-name"><span x-text="s.name"></span><span class="rh-sr-only" x-text="`: ${stageLook(s.state).text}`"></span></span>
+                    <span class="rh-stage-count" x-text="s.count ?? ''"></span>
+                    <span class="rh-stage-detail" x-show="s.detail" x-text="s.detail"></span>
+                    <span class="rh-stage-hint" x-show="s.hint" x-text="s.hint"></span>
+                  </li>
+                </template>
+              </ol>
+              <div class="rh-banner is-crit" x-show="setupJob.error" role="alert"><i x-icon="'octagon-x'"></i>
+                <div><div class="rh-pre" x-text="setupJob.error"></div><div class="rh-mt-xs" x-show="setupJob.hint" x-text="setupJob.hint"></div></div></div>
+              <template x-if="jobFix?.kind === 'signin'">
+                <div class="rh-line"><button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" @click="signIn(setup.alias, 'setup')"><i x-icon="'log-in'"></i>Sign in again</button></div>
+              </template>
+              <template x-if="jobFix?.kind === 'roles'">
+                <div class="rh-line"><button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning" @click="retryJob(true)"><i x-icon="'log-in'"></i>Get new tokens and retry</button>
+                  <span class="rh-small">After activating a PIM role: a token issued before the activation does not carry it.</span></div>
+              </template>
+              <details class="plan-batch" x-show="setupJob.log.length">
+                <summary><i x-icon="'chevron-right'"></i>Log</summary>
+                <pre class="rh-code rh-log" x-ref="jobLog" x-text="setupJob.log.join('\n')"></pre>
+              </details>
+            </div>
+          </template>
+        </section>
+      </div>
+    </template>
+
+    <!-- 6. done -->
+    <template x-if="!loading && route.view === 'setup' && setupStep === 'done'">
+      <div class="rh-view setup">
+        <section class="rh-panel rh-form">
+          <div>
+            <div class="rh-eyebrow">Step 6 of 6 · Done</div>
+            <h2 class="rh-h2" x-text="`${tenantName} is connected`"></h2>
+            <div class="rh-panel-sub" x-show="docs.inventory">Collected <span class="rh-mono" x-text="docs.inventory && fmtDateTime(docs.inventory.collectedAt)"></span></div>
+          </div>
+          <section class="rh-tiles" aria-label="What the first collection found">
+            <template x-for="t in doneTiles" :key="t.label">
+              <div class="rh-tile">
+                <span class="rh-tile-icon" :class="t.tone"><i x-icon="t.icon"></i></span>
+                <div class="rh-tile-value rh-num" x-text="t.value === undefined ? '—' : fmtInt(t.value)"></div>
+                <div class="rh-tile-label" x-text="t.label"></div>
+              </div>
+            </template>
+          </section>
+          <template x-if="failedStages.length">
+            <div class="rh-banner is-warn" role="status"><i x-icon="'triangle-alert'"></i>
+              <div>Not everything could be collected.
+                <ul class="setup-failed"><template x-for="s in failedStages" :key="s.name">
+                  <li><b x-text="s.name"></b>: <span x-text="s.hint ?? s.detail"></span></li></template></ul>
+                Fix the role or permission, then use <b>Collect again</b> in Settings.</div></div>
+          </template>
+          <template x-if="!docs.inventory">
+            <div class="rh-banner is-info" role="status"><i x-icon="'info'"></i>
+              <div>No inventory was written. <a href="#/data">Data</a> shows the stages and the log of the collection.</div></div>
+          </template>
+          <template x-if="docs.assessment">
+            <p class="rh-p" x-text="questionCount
+              ? `Next: answer ${questionCount} question${questionCount === 1 ? '' : 's'} in Sources to sharpen the result, then look at Coverage (${p1Count} P1 recommendation${p1Count === 1 ? '' : 's'}).`
+              : `Next: look at Coverage (${p1Count} P1 recommendation${p1Count === 1 ? '' : 's'}), and check in Sources which connectors apply.`"></p>
+          </template>
+          <p class="rh-p" x-show="!docs.assessment">Next: check in <b>Sources</b> which connectors apply, then look at <b>Coverage</b>.</p>
+          <div class="rh-line">
+            <button type="button" class="rh-btn rh-btn--primary" @click="finishSetup('#/coverage')"><i x-icon="'layout-dashboard'"></i>Open coverage</button>
+            <button type="button" class="rh-btn rh-btn--secondary" @click="finishSetup('#/sources')"><i x-icon="'plug'"></i><span x-text="questionCount ? `Answer ${questionCount} question${questionCount === 1 ? '' : 's'}` : 'Open sources'"></span></button>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <!-- ============================================================ SETTINGS -->
+    <template x-if="!loading && route.view === 'settings'">
+      <div class="rh-grid-2">
+        <div class="rh-view">
+          <template x-if="!tenant">
+            <section class="rh-panel"><div class="rh-eyebrow">Get started</div><div class="rh-empty"><strong>No tenant connected yet.</strong>
+              <a class="rh-btn rh-btn--primary rh-mt" href="#/setup" @click.prevent="startNewTenant()"><i x-icon="'plug'"></i>Connect a tenant</a></div></section>
+          </template>
+          <template x-if="tenant">
+            <form class="rh-panel rh-form" @submit.prevent="saveSettings()" novalidate>
+              <div>
+                <div class="rh-eyebrow">Tenant</div>
+                <h2 class="rh-h2" x-text="tenantName"></h2>
+                <div class="rh-panel-sub" x-text="isReadOnly ? 'Demo data: read-only.' : isOffline ? 'Demo data: nothing to connect.' : 'Connection and defaults of this tenant.'"></div>
+              </div>
+              <dl class="rh-status">
+                <dt>Alias</dt><dd class="rh-mono" x-text="tenant"></dd>
+                <template x-if="docs.tenant?.tenantId && !needsReconnect"><dt>Sign-in</dt></template>
+                <template x-if="docs.tenant?.tenantId && !needsReconnect">
+                  <dd><span x-text="signInLabel(signInOf(docs.tenant))"></span>
+                    <span class="rh-small" x-show="isQuickStart"> · Microsoft Graph Command Line Tools and Microsoft Azure PowerShell</span>
+                    <div><button type="button" class="rh-link" x-show="!isReadOnly" @click="reconnectTenant()">Change sign-in</button></div></dd>
+                </template>
+                <template x-if="docs.tenant?.tenantId"><dt>Tenant ID</dt></template>
+                <template x-if="docs.tenant?.tenantId"><dd class="rh-mono" x-text="docs.tenant.tenantId"></dd></template>
+                <template x-if="docs.tenant?.auth?.clientId"><dt>Client ID</dt></template>
+                <template x-if="docs.tenant?.auth?.clientId"><dd class="rh-mono" x-text="docs.tenant.auth.clientId"></dd></template>
+                <template x-if="docs.tenant?.auth?.clientId"><dt>Redirect URI</dt></template>
+                <template x-if="docs.tenant?.auth?.clientId"><dd class="rh-mono" x-text="redirectUri"></dd></template>
+              </dl>
+              <label class="rh-form-field">
+                <span class="rh-form-label">Display name</span>
+                <span class="rh-field"><input type="text" x-model="settingsForm.displayName" :disabled="isReadOnly" autocomplete="off"></span>
+              </label>
+              <div class="rh-line">
+                <label class="rh-field rh-field--num">Activity window
+                  <input type="number" min="1" max="90" x-model.number="settingsForm.activityDays" :disabled="isReadOnly" aria-label="Activity window in days"> days</label>
+                <label class="rh-field rh-field--num">Recent window
+                  <input type="number" min="1" :max="settingsForm.activityDays" x-model.number="settingsForm.recentDays" :disabled="isReadOnly" aria-label="Recent window in days"> days</label>
+                <label class="rh-field rh-field--num">Defender XDR window
+                  <input type="number" min="1" max="30" x-model.number="settingsForm.xdrActivityDays" :disabled="isReadOnly" aria-label="Defender XDR window in days"> days</label>
+              </div>
+              <p class="rh-small">A table with data in the activity window receives data; with none in the recent window it is stale
+                (alerts, snapshots and other quiet tables count as active with data anywhere in the window).
+                Advanced hunting keeps 30 days of Defender XDR data. The windows apply to the next collection.</p>
+              <label class="rh-form-field">
+                <span class="rh-form-label">Baseline <span class="rh-small">· the Log Baseline as published, or one of your <a href="#/profiles">profiles</a> on top of it; changing it assesses again</span></span>
+                <span class="rh-select"><select x-model="settingsForm.profile" @change="settingsProfileChanged()" :disabled="isReadOnly">
+                  <option value="">The Log Baseline as published</option>
+                  <template x-for="p in profiles" :key="p.id"><option :value="p.id" x-text="`Profile: ${p.name}`" :selected="p.id === settingsForm.profile"></option></template></select></span>
+              </label>
+              <label class="rh-form-field">
+                <span class="rh-form-label">Headline layer <span class="rh-small">· the headline coverage, and which Microsoft connectors are expected; changing it assesses again</span></span>
+                <span class="rh-select rh-field--short"><select x-model="settingsForm.baselineLayer" :disabled="isReadOnly">
+                  <template x-for="l in baselineLayers" :key="l.key"><option :value="l.key" x-text="l.label" :selected="l.key === settingsForm.baselineLayer"></option></template>
+                  <option value="profile" :disabled="!settingsForm.profile" :selected="settingsForm.baselineLayer === 'profile'">Your profile's layer</option></select></span>
+              </label>
+              <label class="rh-check"><input type="checkbox" x-model="settingsForm.probeEmptyTables" :disabled="isReadOnly"> Probe Analytics tables that the Usage table does not report (free)</label>
+              <label class="rh-check"><input type="checkbox" x-model="settingsForm.probeLowCostPlans" :disabled="isReadOnly"> Also probe Basic and Auxiliary tables</label>
+              <p class="rh-small">Basic and Auxiliary tables are billed per GB scanned; probing them costs money.</p>
+              <div class="rh-banner is-info" x-show="settingsMessage" role="status"><i x-icon="'check'"></i><div x-text="settingsMessage"></div></div>
+              <div class="rh-banner is-crit" x-show="settingsError" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="settingsError"></div></div>
+              <div class="rh-line"><button type="submit" class="rh-btn rh-btn--primary" :disabled="isReadOnly"><i x-icon="'save'"></i>Save settings</button></div>
+            </form>
+          </template>
+
+          <template x-if="tenant && !isOffline && !isReadOnly">
+            <section class="rh-panel rh-form">
+              <div class="rh-panel-head">
+                <div><div class="rh-eyebrow">Workspaces</div><h2 class="rh-h2" x-text="(docs.tenant?.workspaces ?? []).length ? `${docs.tenant.workspaces.length} Microsoft Sentinel workspace${docs.tenant.workspaces.length === 1 ? '' : 's'}` : 'No Sentinel workspace'"></h2></div>
+                <div class="rh-tools"><button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" @click="editWorkspaces()"><i x-icon="'pencil'"></i>Change workspaces</button></div>
+              </div>
+              <ul class="rh-list" x-show="(docs.tenant?.workspaces ?? []).length">
+                <template x-for="w in docs.tenant?.workspaces ?? []" :key="w.workspaceId">
+                  <li><span class="rh-mono" x-text="w.workspaceName"></span> <span class="rh-small" x-text="`· ${w.resourceGroup} · subscription`"></span> <span class="rh-small rh-mono" x-text="w.subscriptionId"></span></li>
+                </template>
+              </ul>
+              <p class="rh-small" x-show="!(docs.tenant?.workspaces ?? []).length">Only Defender XDR tables are collected and assessed.</p>
+            </section>
+          </template>
+
+          <template x-if="tenant && !isOffline && !isReadOnly">
+            <section class="rh-panel rh-form">
+              <div><div class="rh-eyebrow">Sign-in and data</div>
+                <h2 class="rh-h2" x-text="signedInAs(tenant) ? `Signed in${signedInAs(tenant).upn ? ' as ' + signedInAs(tenant).upn : ''}` : 'Signed out'"></h2>
+                <div class="rh-panel-sub">A sign-in lasts until Log Source Prioritization restarts; tokens are kept in memory only.</div></div>
+              <dl class="rh-status">
+                <dt>Last collected</dt><dd :class="{ 'rh-mono': docs.inventory }" x-text="docs.inventory ? fmtDateTime(docs.inventory.collectedAt) : 'Never'"></dd>
+              </dl>
+              <div class="rh-line">
+                <template x-if="signedInAs(tenant)"><button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="signOut()"><i x-icon="'log-out'"></i>Sign out</button></template>
+                <template x-if="!signedInAs(tenant)"><button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" @click="signIn(tenant, 'settings')"><i x-icon="'log-in'"></i>Sign in</button></template>
+                <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning || !signedInAs(tenant)" @click="collectAgain()"><i x-icon="'refresh-cw'"></i>Collect again</button>
+              </div>
+            </section>
+          </template>
+
+          <template x-if="tenant && !isReadOnly">
+            <details class="rh-panel rh-help" :open="removeOpen" @toggle="removeOpen = $event.target.open">
+              <summary><span class="rh-eyebrow">Remove</span><span class="rh-h2 rh-help-title"><i x-icon="'chevron-right'"></i>Remove this tenant</span></summary>
+              <div class="rh-form">
+                <p>Deletes the tenant's folder with its collected data, your decisions and the assessment, and signs it out.
+                  <span x-show="!isQuickStart">The app registration in your tenant stays; delete it in the Microsoft Entra admin center if you no longer need it.</span>
+                  <span x-show="isQuickStart">A consent given to Microsoft Graph Command Line Tools stays; an administrator removes it under Enterprise applications →
+                    Microsoft Graph Command Line Tools → Permissions, if no one else relies on it.</span></p>
+                <label class="rh-form-field">
+                  <span class="rh-form-label">Type <span class="rh-mono" x-text="tenant"></span> to confirm</span>
+                  <span class="rh-field rh-field--short"><input type="text" class="rh-mono" x-model="removeConfirm" autocomplete="off" spellcheck="false"></span>
+                </label>
+                <div class="rh-line"><button type="button" class="rh-btn rh-btn--secondary" :disabled="removeConfirm !== tenant || jobRunning" @click="removeTenant()"><i x-icon="'trash-2'"></i>Remove tenant</button></div>
+              </div>
+            </details>
+          </template>
+        </div>
+
+        <section class="rh-panel rh-form">
+          <div><div class="rh-eyebrow">App</div><h2 class="rh-h2">Log Source Prioritization</h2>
+            <div class="rh-panel-sub">Free public beta by Cerberus Cyber Consulting. Runs entirely on this machine.</div></div>
+          <div class="rh-form-field">
+            <span class="rh-form-label">Appearance <span class="rh-small">· this browser only</span></span>
+            <div class="rh-seg" role="group" aria-label="Appearance">
+              <button type="button" :aria-pressed="themeChoice === 'system'" @click="setTheme('system')"><i x-icon="'monitor'"></i>System</button>
+              <button type="button" data-state="validate" :aria-pressed="themeChoice === 'light'" @click="setTheme('light')"><i x-icon="'sun'"></i>Light</button>
+              <button type="button" data-state="validate" :aria-pressed="themeChoice === 'dark'" @click="setTheme('dark')"><i x-icon="'moon'"></i>Dark</button>
+            </div>
+          </div>
+          <dl class="rh-status">
+            <dt>Version</dt><dd class="rh-mono" x-text="appInfo?.version ?? '—'"></dd>
+            <dt>Update check</dt>
+            <dd>
+              <template x-if="appInfo?.updateCheck === 'enabled'">
+                <span>Daily, against the GitHub Releases API<span x-show="!appInfo.update && appInfo.updateCheckedAt"> · up to date, checked
+                  <span class="rh-mono" x-text="fmtDateTime(appInfo.updateCheckedAt)"></span></span><span x-show="!appInfo.updateCheckedAt"> · not checked yet</span></span>
+              </template>
+              <span x-show="appInfo?.updateCheck === 'disabled'">Off (<span class="rh-mono">LOGPRIORITY_UPDATE_CHECK=false</span>)</span><span x-show="!appInfo">—</span>
+            </dd>
+            <dt>Data folder</dt><dd class="rh-mono" x-text="appInfo?.dataFolder ?? '—'"></dd>
+          </dl>
+
+          <!-- A newer release: what changed and how to upgrade. Nothing is downloaded by the app itself. -->
+          <template x-if="appInfo?.update">
+            <div class="rh-fix rh-form">
+              <p><b x-text="`Version ${appInfo.update.latest} is available`"></b>
+                <span x-text="`(you run ${appInfo.update.current}${appInfo.update.publishedAt ? ', released ' + fmtDate(appInfo.update.publishedAt) : ''}).`"></span>
+                <a :href="appInfo.update.url" target="_blank" rel="noopener">Release notes</a></p>
+              <pre class="rh-code rh-update-notes" x-show="appInfo.update.notes" x-text="appInfo.update.notes"></pre>
+              <!-- Docker is the way to run it, so the upgrade is always the container's. -->
+              <div class="rh-form">
+                <p>Upgrade the container; the <span class="rh-mono">lsp-data</span> volume keeps your data and decisions. With Docker:</p>
+                <pre class="rh-code rh-update-commands" x-text="upgradeDocker"></pre>
+                <p>With Docker Compose: <span class="rh-mono">docker compose pull &amp;&amp; docker compose up -d</span>. You sign in again afterwards.</p>
+                <div class="rh-line"><button type="button" class="rh-link" @click="copyText(upgradeDocker, 'upgrade')"><i x-icon="setup.copied === 'upgrade' ? 'check' : 'copy'"></i><span x-text="setup.copied === 'upgrade' ? 'Copied' : 'Copy the Docker commands'"></span></button></div>
+              </div>
+            </div>
+          </template>
+          <ul class="setup-links">
+            <li><a :href="docsUrl('')" target="_blank" rel="noopener"><i x-icon="'book-open'"></i>Documentation</a></li>
+            <li><a :href="docsUrl('privacy/')" target="_blank" rel="noopener"><i x-icon="'shield-check'"></i>Privacy statement</a></li>
+            <li><a :href="docsUrl('license/')" target="_blank" rel="noopener"><i x-icon="'scale'"></i>License (MIT)</a></li>
+            <li><a :href="repoUrl('issues')" target="_blank" rel="noopener"><i x-icon="'message-square'"></i>Report an issue on GitHub</a></li>
+          </ul>
+        </section>
+      </div>
+    </template>
+
+    <!-- ============================================================ DATA (jobs) -->
+    <template x-if="!loading && tenant && route.view === 'data'">
+      <div class="rh-view">
+        <p class="rh-small rh-view-intro"><span x-text="tenantName"></span> · each step runs on this machine; results are saved in the tenant's data folder.</p>
+
+        <div class="rh-banner is-info" x-show="isOffline" x-cloak><i x-icon="'unplug'"></i>
+          <div>This is demo data: there is no tenant to collect from.</div></div>
+        <div class="rh-banner is-crit" x-show="jobError" x-cloak role="alert"><i x-icon="'octagon-x'"></i><div x-text="jobError"></div></div>
+        <div class="rh-banner is-info" x-show="jobNote" x-cloak role="status"><i x-icon="'info'"></i><div x-text="jobNote"></div></div>
+
+        <div class="rh-grid-2">
+          <div class="rh-view">
+            <!-- 1. collect -->
+            <section class="rh-panel">
+              <div class="rh-panel-head">
+                <div>
+                  <div class="rh-eyebrow">Step 1</div>
+                  <h2 class="rh-h2">Collect from tenant</h2>
+                  <div class="rh-panel-sub">Workspace tables, ingestion per table, Defender XDR tables and their activity</div>
+                </div>
+              </div>
+              <dl class="rh-status">
+                <dt>Inventory</dt>
+                <dd x-text="docs.inventory ? `collected ${fmtDateTime(docs.inventory.collectedAt)}` : 'Not collected yet'"></dd>
+                <template x-if="docs.inventory"><dt>Workspace tables</dt></template>
+                <template x-if="docs.inventory"><dd x-text="`${fmtInt(docs.inventory.counts.workspaceTables)} in ${docs.inventory.workspaces.length} workspace${docs.inventory.workspaces.length === 1 ? '' : 's'}, ${fmtInt(docs.inventory.counts.workspaceTablesWithData)} with data in ${docs.inventory.window.activityDays} days`"></dd></template>
+                <template x-if="docs.inventory"><dt>Defender XDR tables</dt></template>
+                <template x-if="docs.inventory"><dd x-text="`${fmtInt(docs.inventory.counts.xdrTables)}, ${fmtInt(docs.inventory.counts.xdrTablesWithData)} with rows in ${docs.inventory.window.xdrActivityDays} days`"></dd></template>
+                <template x-if="docs.inventory?.warnings?.length"><dt>Warnings</dt></template>
+                <template x-if="docs.inventory?.warnings?.length"><dd>
+                  <details class="plan-batch">
+                    <summary><i x-icon="'chevron-right'"></i><span x-text="`${docs.inventory.warnings.length} from the last collection`"></span></summary>
+                    <ul class="plan-items"><template x-for="w in docs.inventory.warnings" :key="w"><li class="rh-small" x-text="w"></li></template></ul>
+                  </details></dd></template>
+              </dl>
+              <div class="rh-line rh-mb">
+                <label class="rh-check"><input type="checkbox" x-model="opts.saveRaw"> Save raw API responses (troubleshooting)</label>
+              </div>
+              <div class="rh-line">
+                <button type="button" class="rh-btn rh-btn--primary" :disabled="jobRunning || isOffline || isReadOnly" @click="startJob('refresh')"><i x-icon="'refresh-cw'"></i>Collect and assess</button>
+                <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="jobRunning || isOffline || isReadOnly" @click="startJob('collect')" title="Collect only, without assessing">Collect only</button>
+              </div>
+            </section>
+
+            <!-- 2. assess -->
+            <section class="rh-panel">
+              <div class="rh-panel-head">
+                <div>
+                  <div class="rh-eyebrow">Step 2</div>
+                  <h2 class="rh-h2">Assess</h2>
+                  <div class="rh-panel-sub">Compare the inventory and your decisions with the Log Baseline. No sign-in needed.</div>
+                </div>
+              </div>
+              <dl class="rh-status">
+                <dt>Assessment</dt>
+                <dd x-text="docs.assessment ? `assessed ${fmtDateTime(docs.assessment.assessedAt)}` : 'Not assessed yet'"></dd>
+              </dl>
+              <div class="rh-line">
+                <button type="button" class="rh-btn rh-btn--secondary" :disabled="jobRunning || isReadOnly || !docs.inventory" @click="startJob('assess')"><i x-icon="'play'"></i>Assess again</button>
+                <span class="rh-small" x-show="!docs.inventory">Collect from the tenant first.</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- job activity -->
+          <section class="rh-panel job">
+            <div class="rh-panel-head">
+              <div><div class="rh-eyebrow">Activity</div><h2 class="rh-h2" x-text="job ? jobLabel(job.kind) : 'No job in this session'"></h2>
+                <div class="rh-panel-sub" x-show="job" x-text="job && `Started ${fmtDateTime(job.startedAt)}${job.finishedAt ? ' · finished ' + fmtDateTime(job.finishedAt) : ''}`"></div></div>
+              <div class="rh-tools">
+                <template x-if="job"><span class="rh-chip" :class="jobStateClass(job.state)"><i x-icon="jobStateIcon(job.state)"></i><span x-text="jobStateText(job.state)"></span></span></template>
+                <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="jobRunning" @click="cancelJob()">Cancel</button>
+              </div>
+            </div>
+            <template x-if="!job">
+              <p class="rh-small" x-text="isOffline ? 'Demo data has nothing to collect.' : 'Start with Collect and assess in Step 1; its stages and log appear here.'"></p>
+            </template>
+            <template x-if="job">
+              <div class="rh-form">
+                <p class="rh-job-summary" x-show="job.summary" x-text="job.summary"></p>
+                <div class="rh-banner is-crit" x-show="job.error" role="alert"><i x-icon="'octagon-x'"></i>
+                  <div><div class="rh-pre" x-text="job.error"></div><div class="rh-mt-xs" x-show="job.hint" x-text="job.hint"></div></div></div>
+                <div class="rh-banner is-warn" x-show="!job.error && job.hint" role="status"><i x-icon="'triangle-alert'"></i><div x-text="job.hint"></div></div>
+                <ol class="rh-stages" x-show="job.stages?.length">
+                  <template x-for="s in job.stages ?? []" :key="s.name">
+                    <li class="rh-stage" :class="`is-${s.state}`" :title="stageLook(s.state).text">
+                      <i x-icon="stageLook(s.state).icon"></i>
+                      <span class="rh-stage-name"><span x-text="s.name"></span><span class="rh-sr-only" x-text="`: ${stageLook(s.state).text}`"></span></span>
+                      <span class="rh-stage-count" x-text="s.count ?? ''"></span>
+                      <span class="rh-stage-detail" x-show="s.detail" x-text="s.detail"></span>
+                      <span class="rh-stage-hint" x-show="s.hint" x-text="s.hint"></span>
+                    </li>
+                  </template>
+                </ol>
+
+                <!-- What to do about the failure: sign in again, PIM hint, consent prompt, or just retry -->
+                <template x-if="jobFix">
+                  <div class="rh-fix">
+                    <template x-if="jobFix.kind === 'reconnect'">
+                      <div class="rh-form">
+                        <p><b>This tenant has to be connected again</b>, with your own app registration or with Microsoft's apps. The alias, the collected data and your decisions stay.</p>
+                        <div class="rh-line">
+                          <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" @click="reconnectTenant()"><i x-icon="'plug'"></i>Connect again</button>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'signin'">
+                      <div class="rh-form">
+                        <p><b>Not signed in to this tenant.</b> A sign-in lasts until Log Source Prioritization restarts; sign in, then run the step again.</p>
+                        <div class="rh-line">
+                          <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" @click="signIn(tenant, 'data')"><i x-icon="'log-in'"></i>Sign in</button>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'roles'">
+                      <div class="rh-form">
+                        <p><b>The sign-in worked, but Defender XDR sees no permissions for your account.</b>
+                          This is about your role, not the app<span x-show="jobFix.tokenInfo"> (directory roles active in the token:
+                          <b x-text="jobFix.tokenInfo?.roles"></b>)</span>.</p>
+                        <ol class="steps-list">
+                          <li>If Security Reader (or your Defender XDR role) is a <b>PIM</b> role, activate it in Entra ID → Privileged Identity Management.</li>
+                          <li>Choose <b>Get new tokens and retry</b>: a token issued before the activation does not carry the role.</li>
+                          <li>No PIM? Ask for Security Reader, or a Defender XDR Unified RBAC role with security data read.</li>
+                        </ol>
+                        <div class="rh-line">
+                          <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning" @click="retryJob(true)"><i x-icon="'log-in'"></i>Get new tokens and retry</button>
+                          <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="jobRunning" @click="retryJob()">Retry</button>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'consent' && isQuickStart">
+                      <div class="rh-form">
+                        <p><b>Microsoft Graph Command Line Tools is missing consent in this tenant.</b> An administrator signs in with
+                          <b>Sign in and consent</b> and consents to the security permission. That consent also applies to everyone's Graph
+                          PowerShell in the tenant; if that is not acceptable, switch to your own app registration.</p>
+                        <div class="rh-line">
+                          <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning" @click="signIn(tenant, 'data', true)"><i x-icon="'key-round'"></i>Sign in and consent…</button>
+                          <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="jobRunning" @click="retryJob()">Retry</button>
+                          <button type="button" class="rh-link" @click="reconnectTenant()">Change sign-in</button>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'consent' && !isQuickStart">
+                      <div class="rh-form">
+                        <p><b>Your app registration is missing consent in this tenant.</b> An administrator approves its permissions once
+                          for the whole tenant; the prompt lists everything the app registration asks for.</p>
+                        <div class="rh-line">
+                          <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning || !adminConsentUrl(docs.tenant, 'data')" @click="grantConsent('data')"><i x-icon="'key-round'"></i>Grant admin consent…</button>
+                          <button type="button" class="rh-link" x-show="adminConsentUrl(docs.tenant, 'data')" @click="copyText(adminConsentUrl(docs.tenant, 'data'), 'consent')"><i x-icon="setup.copied === 'consent' ? 'check' : 'copy'"></i><span x-text="setup.copied === 'consent' ? 'Copied' : 'Copy link for an admin'"></span></button>
+                          <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" :disabled="jobRunning" @click="retryJob()">Retry</button>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'collect'">
+                      <div class="rh-line">
+                        <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning || isOffline || isReadOnly" @click="startJob('refresh')"><i x-icon="'refresh-cw'"></i>Collect and assess</button>
+                      </div>
+                    </template>
+                    <template x-if="jobFix.kind === 'retry'">
+                      <div class="rh-line">
+                        <button type="button" class="rh-btn rh-btn--secondary rh-btn--sm" :disabled="jobRunning" @click="retryJob()"><i x-icon="'refresh-cw'"></i>Retry</button>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+                <p class="rh-small" x-show="jobRunning && job.log.length === 0">Starting.</p>
+                <pre class="rh-code rh-log" x-ref="jobLog" x-text="job.log.join('\n')" x-show="job.log.length"></pre>
+              </div>
+            </template>
+          </section>
+        </div>
+      </div>
+    </template>
+    </div>
+  </main>
+</div>
+</body>
+</html>

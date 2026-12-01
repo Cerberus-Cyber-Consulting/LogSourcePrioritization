@@ -1,0 +1,28 @@
+title: Log Source Prioritization
+description: >-
+  Free, local assessment of which Microsoft Sentinel and Defender XDR tables receive data, how that
+  compares with the Log Baseline, and which log sources to work on first.
+url: https://logsources.cerberuscyberconsulting.com
+baseurl: ""
+repository: Cerberus-Cyber-Consulting/LogSourcePrioritization
+image: ghcr.io/cerberus-cyber-consulting/logsourceprioritization
+lang: en
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  auto_ids: true
+  syntax_highlighter: rouge
+permalink: pretty
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }
+
+# No theme, no plugins that load external resources, no analytics.
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - plan

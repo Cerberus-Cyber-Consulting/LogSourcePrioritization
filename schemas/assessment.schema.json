@@ -1,0 +1,610 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/assessment.schema.json",
+  "title": "Coverage and recommendations (written by the assess job; computed, never edited)",
+  "description": "What the Log Baseline says (classification, valueRule, tierRule, recommendedTier, recommendedRetentionDays) is kept apart from what Log Source Prioritization concludes (applicability, status, findings, recommendations). Every percentage comes with the counts it is made of; a percentage over nothing is null.",
+  "type": "object",
+  "$defs": {
+    "dateTime": { "type": "string", "format": "date-time" },
+    "nullableDateTime": { "type": [ "string", "null" ], "format": "date-time" },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "count": { "type": "integer", "minimum": 0 },
+    "techniqueIds": { "type": "array", "items": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" } },
+    "techniqueCounts": {
+      "type": "object",
+      "description": "applicable (in scope) = covered + partial + not covered: an analytic can be served by the scope's applicable tables; outOfScope: none can; noAnalytics: ATT&CK has none with data components",
+      "properties": { "total": { "$ref": "#/$defs/count" }, "noAnalytics": { "$ref": "#/$defs/count" }, "outOfScope": { "$ref": "#/$defs/count" },
+        "applicable": { "$ref": "#/$defs/count" }, "covered": { "$ref": "#/$defs/count" }, "partial": { "$ref": "#/$defs/count" } },
+      "required": [ "total", "noAnalytics", "outOfScope", "applicable", "covered", "partial" ],
+      "additionalProperties": false
+    },
+    "percent": { "type": [ "number", "null" ], "minimum": 0, "maximum": 100, "description": "effective / applicable × 100, one decimal; null when nothing applies" },
+    "effective": { "type": "number", "minimum": 0, "description": "Covered items weighed by their expected-sources share (1 each without an expectation), one decimal" },
+    "assessedSources": {
+      "type": "object",
+      "description": "Log sources (computers, subscriptions, devices) of a table that collects from many: counts per dimension summed over the workspaces, and the user's expected number",
+      "properties": {
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "dimension": { "type": "string" },
+              "label": { "type": "string" },
+              "description": { "type": "string" },
+              "column": { "type": "string" },
+              "seen": { "type": [ "integer", "null" ], "minimum": 0 },
+              "recent": { "type": [ "integer", "null" ], "minimum": 0 },
+              "days": { "type": "integer", "minimum": 0 },
+              "recentDays": { "type": "integer", "minimum": 0 },
+              "workspaces": { "$ref": "#/$defs/count" },
+              "reason": { "type": "string" }
+            },
+            "required": [ "dimension", "label", "description", "column", "seen", "recent", "days", "recentDays", "workspaces" ],
+            "additionalProperties": false
+          }
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "dimension": { "type": "string" },
+            "count": { "type": "integer", "minimum": 1 },
+            "note": { "type": "string" },
+            "reporting": { "type": [ "integer", "null" ], "minimum": 0, "description": "Sources in the last recentDays; for a stale or low-cadence table in the whole window" },
+            "days": { "type": "integer", "minimum": 0 },
+            "share": { "type": [ "number", "null" ], "minimum": 0, "maximum": 1, "description": "reporting / count, at most 1: the part of its points a covered table earns" },
+            "state": { "enum": [ "complete", "partial", "more-than-expected", "not-measured", "not-collected" ] }
+          },
+          "required": [ "dimension", "count", "reporting", "days", "share", "state" ],
+          "additionalProperties": false
+        }
+      },
+      "required": [ "counts" ],
+      "additionalProperties": false
+    },
+    "gb": { "type": [ "number", "null" ], "minimum": 0, "description": "GB = 10^9 bytes, as Azure bills" },
+    "layer": { "enum": [ "minimum", "recommended", "plus" ] },
+    "nullableLayer": { "enum": [ "minimum", "recommended", "plus", null ] },
+    "valueRule": { "enum": [ "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", null ] },
+    "tierRule": { "enum": [ "T1", "T2", "T3", "T4", "T5", null ] },
+    "classification": { "enum": [ "primary", "secondary" ] },
+    "recommendedTier": { "enum": [ "analytics", "datalake" ] },
+    "tier": { "enum": [ "analytics", "basic", "datalake", "xdr-default", null ] },
+    "applicability": { "enum": [ "in-use", "not-in-use", "expected", "needs-confirmation", "unknown" ] },
+    "status": { "enum": [ "active", "stale", "not-collected", "not-measured", "not-applicable" ] },
+    "statusCounts": {
+      "type": "object",
+      "properties": {
+        "active": { "$ref": "#/$defs/count" },
+        "stale": { "$ref": "#/$defs/count" },
+        "not-collected": { "$ref": "#/$defs/count" },
+        "not-measured": { "$ref": "#/$defs/count" },
+        "not-applicable": { "$ref": "#/$defs/count" }
+      },
+      "required": [ "active", "stale", "not-collected", "not-measured", "not-applicable" ],
+      "additionalProperties": false
+    },
+    "layerCoverage": {
+      "type": "object",
+      "description": "applicable = covered + notCollected (covered includes stale); total = applicable + notMeasured + needsConfirmation + notApplicable + unknown. notApplicable: connector not in use, or a platform table without data.",
+      "properties": {
+        "covered": { "$ref": "#/$defs/count" },
+        "stale": { "$ref": "#/$defs/count" },
+        "notCollected": { "$ref": "#/$defs/count" },
+        "applicable": { "$ref": "#/$defs/count" },
+        "effective": { "$ref": "#/$defs/effective" },
+        "partialSources": { "$ref": "#/$defs/count" },
+        "percent": { "$ref": "#/$defs/percent" },
+        "notMeasured": { "$ref": "#/$defs/count" },
+        "needsConfirmation": { "$ref": "#/$defs/count" },
+        "notApplicable": { "$ref": "#/$defs/count" },
+        "unknown": { "$ref": "#/$defs/count" },
+        "total": { "$ref": "#/$defs/count" }
+      },
+      "required": [ "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "needsConfirmation", "notApplicable", "unknown", "total" ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "alias": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "assessedAt": { "$ref": "#/$defs/dateTime" },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string" },
+        "revision": { "type": "string" },
+        "dataVersion": { "type": "string" },
+        "schemaVersion": { "type": "string" },
+        "attribution": { "type": "string" }
+      },
+      "required": [ "repository", "revision", "dataVersion", "schemaVersion", "attribution" ],
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "inventoryCollectedAt": { "$ref": "#/$defs/dateTime" },
+        "applicabilityUpdatedAt": { "$ref": "#/$defs/nullableDateTime" },
+        "layer": { "enum": [ "minimum", "recommended", "plus", "profile" ], "description": "The headline layer; profile: the selected profile’s own layer" },
+        "activityDays": { "type": "integer", "minimum": 1 },
+        "recentDays": { "type": "integer", "minimum": 1 },
+        "xdrActivityDays": { "type": "integer", "minimum": 1 },
+        "costThresholdGb": { "type": "number", "minimum": 0 },
+        "profile": {
+          "type": "object",
+          "description": "The baseline profile the tenant selected (data/_profiles/); absent when assessed against the Log Baseline as published",
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+            "name": { "type": "string" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "basedOn": {
+              "type": "object",
+              "properties": { "revision": { "type": "string" }, "dataVersion": { "type": "string" } },
+              "required": [ "revision", "dataVersion" ],
+              "additionalProperties": false
+            },
+            "attribution": { "type": "string", "description": "Names the Log Baseline as the source and says that the profile changed it (CC BY 4.0)" },
+            "layerTables": { "$ref": "#/$defs/count" },
+            "changedTables": { "$ref": "#/$defs/count" },
+            "addedTables": { "$ref": "#/$defs/count" },
+            "drift": { "$ref": "#/$defs/count" }
+          },
+          "required": [ "id", "name", "sha256", "attribution", "layerTables", "changedTables", "addedTables", "drift" ],
+          "additionalProperties": false
+        }
+      },
+      "required": [ "inventoryCollectedAt", "applicabilityUpdatedAt", "layer", "activityDays", "recentDays", "xdrActivityDays", "costThresholdGb" ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "layers": {
+          "type": "object",
+          "properties": {
+            "minimum": { "$ref": "#/$defs/layerCoverage" },
+            "recommended": { "$ref": "#/$defs/layerCoverage" },
+            "plus": { "$ref": "#/$defs/layerCoverage" },
+            "profile": { "$ref": "#/$defs/layerCoverage", "description": "The selected profile’s own layer; absent without a profile or when its layer is empty" }
+          },
+          "required": [ "minimum", "recommended", "plus" ],
+          "additionalProperties": false
+        },
+        "domains": {
+          "type": "array",
+          "description": "Taxonomy order. Primary tables and shared-table sources of in-use and expected connectors.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "covered": { "$ref": "#/$defs/count" },
+              "stale": { "$ref": "#/$defs/count" },
+              "notCollected": { "$ref": "#/$defs/count" },
+              "applicable": { "$ref": "#/$defs/count" },
+              "effective": { "$ref": "#/$defs/effective" },
+              "partialSources": { "$ref": "#/$defs/count" },
+              "percent": { "$ref": "#/$defs/percent" },
+              "notMeasured": { "$ref": "#/$defs/count" },
+              "connectorsWithGaps": { "$ref": "#/$defs/count", "description": "Connectors with a stale or not collected primary table, or one with fewer log sources than expected" }
+            },
+            "required": [ "id", "label", "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "connectorsWithGaps" ],
+            "additionalProperties": false
+          }
+        },
+        "valueRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": { "enum": [ "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8" ] },
+              "covered": { "$ref": "#/$defs/count" },
+              "stale": { "$ref": "#/$defs/count" },
+              "notCollected": { "$ref": "#/$defs/count" },
+              "applicable": { "$ref": "#/$defs/count" },
+              "effective": { "$ref": "#/$defs/effective" },
+              "partialSources": { "$ref": "#/$defs/count" },
+              "percent": { "$ref": "#/$defs/percent" },
+              "notMeasured": { "$ref": "#/$defs/count" }
+            },
+            "required": [ "rule", "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured" ],
+            "additionalProperties": false
+          }
+        },
+        "attack": {
+          "type": "object",
+          "properties": {
+            "covered": { "$ref": "#/$defs/count" },
+            "applicable": { "$ref": "#/$defs/count" },
+            "percent": { "$ref": "#/$defs/percent" },
+            "total": { "$ref": "#/$defs/count" },
+            "uncovered": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "component": { "type": "string" },
+                  "tables": { "$ref": "#/$defs/strings" }
+                },
+                "required": [ "component", "tables" ],
+                "additionalProperties": false
+              }
+            },
+            "components": {
+              "type": "array",
+              "description": "Every component the catalog names (total), sorted by name, with its state and tables",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "component": { "type": "string" },
+                  "dataSource": { "type": "string" },
+                  "status": { "enum": [ "covered", "not-covered", "not-measured", "not-applicable" ] },
+                  "coveredBy": { "$ref": "#/$defs/strings" },
+                  "missing": { "$ref": "#/$defs/strings" },
+                  "notMeasured": { "$ref": "#/$defs/strings" },
+                  "catalogTables": { "$ref": "#/$defs/count" },
+                  "candidates": { "$ref": "#/$defs/strings", "description": "Not applicable only: up to five catalog tables that would provide it, Microsoft connectors first" }
+                },
+                "required": [ "component", "dataSource", "status", "coveredBy", "missing", "notMeasured", "catalogTables", "candidates" ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [ "covered", "applicable", "percent", "total", "uncovered", "components" ],
+          "additionalProperties": false
+        },
+        "index": {
+          "type": "object",
+          "description": "Σ weight(covered) × share / Σ weight(applicable), weight by value rule, share = the expected-sources share (1 without an expectation): an index, not a score out of 100",
+          "properties": {
+            "value": { "type": [ "number", "null" ], "minimum": 0, "maximum": 1 },
+            "coveredWeight": { "type": "number", "minimum": 0, "description": "One decimal" },
+            "applicableWeight": { "$ref": "#/$defs/count" }
+          },
+          "required": [ "value", "coveredWeight", "applicableWeight" ],
+          "additionalProperties": false
+        },
+        "statusCounts": { "$ref": "#/$defs/statusCounts" },
+        "sources": {
+          "type": "object",
+          "description": "Expected log source numbers (applicability.json expectedSources) by the state of the table they are for",
+          "properties": {
+            "expectations": { "$ref": "#/$defs/count" },
+            "complete": { "$ref": "#/$defs/count" },
+            "partial": { "$ref": "#/$defs/count" },
+            "moreThanExpected": { "$ref": "#/$defs/count" },
+            "notMeasured": { "$ref": "#/$defs/count" },
+            "notCollected": { "$ref": "#/$defs/count" }
+          },
+          "required": [ "expectations", "complete", "partial", "moreThanExpected", "notMeasured", "notCollected" ],
+          "additionalProperties": false
+        },
+        "connectors": {
+          "type": "object",
+          "properties": {
+            "detected": { "$ref": "#/$defs/count" },
+            "confirmed": { "$ref": "#/$defs/count" },
+            "expected": { "$ref": "#/$defs/count" },
+            "needsConfirmation": { "$ref": "#/$defs/count" },
+            "notInUse": { "$ref": "#/$defs/count" },
+            "unknown": { "$ref": "#/$defs/count" }
+          },
+          "required": [ "detected", "confirmed", "expected", "needsConfirmation", "notInUse", "unknown" ],
+          "additionalProperties": false
+        },
+        "recommendations": {
+          "type": "object",
+          "description": "p1-p3 count open (not dismissed) recommendations",
+          "properties": {
+            "p1": { "$ref": "#/$defs/count" },
+            "p2": { "$ref": "#/$defs/count" },
+            "p3": { "$ref": "#/$defs/count" },
+            "dismissed": { "$ref": "#/$defs/count" },
+            "costCandidates": { "$ref": "#/$defs/count" },
+            "questions": { "$ref": "#/$defs/count" }
+          },
+          "required": [ "p1", "p2", "p3", "dismissed", "costCandidates", "questions" ],
+          "additionalProperties": false
+        }
+      },
+      "required": [ "layers", "domains", "valueRules", "attack", "index", "statusCounts", "sources", "connectors", "recommendations" ],
+      "additionalProperties": false
+    },
+    "connectors": {
+      "type": "array",
+      "description": "Every connector of the effective catalog, by name",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "applicability": { "$ref": "#/$defs/applicability" },
+          "by": { "enum": [ "detected", "user", "layer", null ] },
+          "reason": { "type": "string" },
+          "note": { "type": "string" },
+          "domainIds": { "$ref": "#/$defs/strings" },
+          "layer": { "$ref": "#/$defs/nullableLayer" },
+          "resourceTypes": { "$ref": "#/$defs/strings" },
+          "catalogTables": { "$ref": "#/$defs/count" },
+          "tables": { "$ref": "#/$defs/statusCounts" },
+          "warning": { "type": "string" }
+        },
+        "required": [ "name", "applicability", "by", "reason", "domainIds", "layer", "catalogTables", "tables" ],
+        "additionalProperties": false
+      }
+    },
+    "tables": {
+      "type": "array",
+      "description": "Catalog tables that matter for this tenant: with data or in the hunting schema, custom classifications, and the current tables of every connector that is not unknown",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+          "connector": { "type": "string" },
+          "classification": { "$ref": "#/$defs/classification" },
+          "valueRule": { "$ref": "#/$defs/valueRule" },
+          "tierRule": { "$ref": "#/$defs/tierRule" },
+          "recommendedTier": { "$ref": "#/$defs/recommendedTier" },
+          "recommendedRetentionDays": { "enum": [ 90, 180, 365 ] },
+          "volumeClass": { "enum": [ "low", "medium", "high", "very-high", null ], "description": "The baseline's expected volume for the table (not a measurement)." },
+          "volumeDriver": { "type": [ "string", "null" ], "description": "What drives the volume according to the baseline (sign-in, alert, snapshot, ...)." },
+          "domainId": { "type": "string" },
+          "logTypeId": { "type": "string" },
+          "layer": { "$ref": "#/$defs/nullableLayer" },
+          "inProfileLayer": { "const": true, "description": "In the selected profile’s own layer; absent otherwise" },
+          "profileChanges": { "type": "array", "items": { "enum": [ "classification", "valueRule", "tierRule", "recommendedTier", "recommendedRetentionDays", "volumeClass", "volumeDriver", "domainId", "status" ] }, "description": "Fields the profile changed on the Log Baseline’s record; absent when untouched" },
+          "profileAdded": { "const": true, "description": "A table the profile adds; absent otherwise" },
+          "baselineStatus": { "enum": [ "legacy", "deprecated", null ] },
+          "replacedBy": { "$ref": "#/$defs/strings" },
+          "overridden": { "type": "boolean" },
+          "platform": { "type": "boolean" },
+          "xdrNative": { "type": "boolean" },
+          "applicability": { "$ref": "#/$defs/applicability" },
+          "status": { "$ref": "#/$defs/status" },
+          "statusReason": { "type": [ "string", "null" ] },
+          "tier": { "$ref": "#/$defs/tier" },
+          "effectiveRetentionDays": { "type": [ "integer", "null" ], "minimum": 0 },
+          "gb": { "$ref": "#/$defs/gb" },
+          "billableGb": { "$ref": "#/$defs/gb" },
+          "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+          "lastSeen": { "$ref": "#/$defs/nullableDateTime" },
+          "workspaces": { "$ref": "#/$defs/strings" },
+          "findings": {
+            "type": "array",
+            "items": { "enum": [ "detection-gap", "cost-candidate", "retention-gap", "xdr-retention-gap", "legacy-in-use", "partial-sources" ] }
+          },
+          "sources": { "$ref": "#/$defs/assessedSources" }
+        },
+        "required": [ "name", "connector", "classification", "valueRule", "tierRule", "recommendedTier", "recommendedRetentionDays", "volumeClass", "volumeDriver", "domainId", "logTypeId",
+                      "layer", "baselineStatus", "overridden", "platform", "xdrNative", "applicability", "status", "statusReason", "tier",
+                      "effectiveRetentionDays", "gb", "billableGb", "rows", "lastSeen", "workspaces", "findings" ],
+        "additionalProperties": false
+      }
+    },
+    "sharedSources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "table": { "enum": [ "CommonSecurityLog", "Syslog" ] },
+          "sourceId": { "type": "string" },
+          "displayName": { "type": "string" },
+          "connector": { "type": "string" },
+          "classification": { "$ref": "#/$defs/classification" },
+          "valueRule": { "$ref": "#/$defs/valueRule" },
+          "tierRule": { "$ref": "#/$defs/tierRule" },
+          "recommendedTier": { "$ref": "#/$defs/recommendedTier" },
+          "recommendedRetentionDays": { "enum": [ 90, 180, 365 ] },
+          "domainId": { "type": "string" },
+          "applicability": { "$ref": "#/$defs/applicability" },
+          "status": { "$ref": "#/$defs/status" },
+          "statusReason": { "type": [ "string", "null" ] },
+          "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+          "gb": { "$ref": "#/$defs/gb" },
+          "lastSeen": { "$ref": "#/$defs/nullableDateTime" },
+          "workspaces": { "$ref": "#/$defs/strings" },
+          "sources": { "$ref": "#/$defs/assessedSources" }
+        },
+        "required": [ "key", "table", "sourceId", "displayName", "connector", "classification", "valueRule", "tierRule", "recommendedTier",
+                      "recommendedRetentionDays", "domainId", "applicability", "status", "statusReason", "rows", "gb", "lastSeen", "workspaces" ],
+        "additionalProperties": false
+      }
+    },
+    "unmatched": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "table": { "enum": [ "CommonSecurityLog", "Syslog" ] },
+          "workspace": { "type": "string" },
+          "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+          "gb": { "$ref": "#/$defs/gb" },
+          "lastSeen": { "$ref": "#/$defs/nullableDateTime" },
+          "top": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": { "type": "string" },
+                "product": { "type": "string" },
+                "facility": { "type": "string" },
+                "processName": { "type": "string" },
+                "rows": { "$ref": "#/$defs/count" }
+              },
+              "required": [ "rows" ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [ "table", "workspace", "rows", "gb", "lastSeen", "top" ],
+        "additionalProperties": false
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "description": "Ranked: score, then value rule, smallest layer, connector name (ordinal), kind, tables",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+          "kind": { "enum": [ "fix", "onboard", "tier-detection-gap", "retention", "migrate", "sources" ] },
+          "priority": { "enum": [ "P1", "P2", "P3" ] },
+          "score": { "type": "integer" },
+          "connector": { "type": "string" },
+          "tables": { "$ref": "#/$defs/strings" },
+          "domainId": { "type": "string" },
+          "valueRule": { "$ref": "#/$defs/valueRule" },
+          "layer": { "$ref": "#/$defs/nullableLayer" },
+          "factors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string" },
+                "points": { "type": "integer" }
+              },
+              "required": [ "label", "points" ],
+              "additionalProperties": false
+            }
+          },
+          "action": { "type": "string" },
+          "tier": { "$ref": "#/$defs/tier" },
+          "retentionDays": { "type": [ "integer", "null" ] },
+          "dismissed": {
+            "anyOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "properties": {
+                  "reason": { "type": "string" },
+                  "at": { "$ref": "#/$defs/dateTime" }
+                },
+                "required": [ "reason", "at" ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [ "id", "kind", "priority", "score", "connector", "tables", "domainId", "valueRule", "layer", "factors", "action", "tier", "retentionDays", "dismissed" ],
+        "additionalProperties": false
+      }
+    },
+    "costCandidates": {
+      "type": "array",
+      "description": "Data lake candidates by billable GB; never ranked together with the security recommendations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "string" },
+          "connector": { "type": "string" },
+          "workspaces": { "$ref": "#/$defs/strings" },
+          "billableGb": { "type": "number", "minimum": 0 },
+          "tier": { "$ref": "#/$defs/tier" },
+          "recommendedTier": { "$ref": "#/$defs/recommendedTier" },
+          "tierRule": { "$ref": "#/$defs/tierRule" },
+          "splitHints": { "$ref": "#/$defs/count" },
+          "action": { "type": "string" }
+        },
+        "required": [ "table", "connector", "workspaces", "billableGb", "tier", "recommendedTier", "tierRule", "splitHints", "action" ],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "connector": { "type": "string" },
+          "kind": { "enum": [ "resource", "unmatched-rows" ] },
+          "reason": { "type": "string" },
+          "tables": { "$ref": "#/$defs/strings" },
+          "resourceTypes": { "$ref": "#/$defs/strings" }
+        },
+        "required": [ "connector", "kind", "reason", "tables" ],
+        "additionalProperties": false
+      }
+    },
+    "unclassified": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+          "origin": { "enum": [ "workspace", "xdr" ] },
+          "workspace": { "type": [ "string", "null" ] },
+          "tier": { "$ref": "#/$defs/tier" },
+          "gb": { "$ref": "#/$defs/gb" },
+          "billableGb": { "$ref": "#/$defs/gb" },
+          "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+          "lastSeen": { "$ref": "#/$defs/nullableDateTime" }
+        },
+        "required": [ "name", "origin", "workspace", "tier", "gb", "billableGb", "rows", "lastSeen" ],
+        "additionalProperties": false
+      }
+    },
+    "warnings": { "$ref": "#/$defs/strings" },
+    "techniques": {
+      "type": "object",
+      "description": "Theoretical MITRE ATT&CK technique coverage, for all applicable tables and per Log Baseline domain. In scope: an analytic can be served entirely by the scope's applicable tables; covered in theory: an analytic has every data component covered. Names, tactics and analytics are in GET /api/attack. ATT&CK is © The MITRE Corporation (notice). Absent without an ATT&CK extract.",
+      "properties": {
+        "version": { "type": "string" },
+        "notice": { "type": "string" },
+        "scopes": {
+          "type": "array",
+          "description": "\"all\" first, then one per taxonomy domain (that domain's tables only)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "techniques": { "$ref": "#/$defs/techniqueCounts" },
+              "subTechniques": { "$ref": "#/$defs/techniqueCounts" },
+              "tactics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" }, "shortName": { "type": "string" }, "name": { "type": "string" },
+                    "total": { "$ref": "#/$defs/count" }, "applicable": { "$ref": "#/$defs/count" },
+                    "covered": { "$ref": "#/$defs/count" }, "partial": { "$ref": "#/$defs/count" }
+                  },
+                  "required": [ "id", "shortName", "name", "total", "applicable", "covered", "partial" ],
+                  "additionalProperties": false
+                }
+              },
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "status": { "enum": [ "covered", "not-covered", "not-measured", "not-applicable", "not-in-baseline" ] },
+                    "baselineNames": { "$ref": "#/$defs/strings" },
+                    "coveredBy": { "$ref": "#/$defs/strings" },
+                    "missing": { "$ref": "#/$defs/strings" },
+                    "notMeasured": { "$ref": "#/$defs/strings" },
+                    "techniques": { "$ref": "#/$defs/count" }
+                  },
+                  "required": [ "name", "status", "baselineNames", "coveredBy", "missing", "notMeasured", "techniques" ],
+                  "additionalProperties": false
+                }
+              },
+              "covered": { "$ref": "#/$defs/techniqueIds" },
+              "partial": { "$ref": "#/$defs/techniqueIds" },
+              "notCovered": { "$ref": "#/$defs/techniqueIds" }
+            },
+            "required": [ "id", "label", "techniques", "subTechniques", "tactics", "components", "covered", "partial", "notCovered" ],
+            "additionalProperties": false
+          }
+        },
+        "unmatchedBaselineComponents": { "$ref": "#/$defs/strings" }
+      },
+      "required": [ "version", "notice", "scopes", "unmatchedBaselineComponents" ],
+      "additionalProperties": false
+    }
+  },
+  "required": [ "schemaVersion", "alias", "assessedAt", "baseline", "inputs", "summary", "connectors", "tables", "sharedSources", "unmatched",
+                "recommendations", "costCandidates", "questions", "unclassified", "warnings" ],
+  "additionalProperties": false
+}

@@ -1,0 +1,491 @@
+[
+  {
+    "tableName": "SigninLogs",
+    "connector": "Microsoft Entra ID",
+    "classification": "primary",
+    "valueRule": "C2",
+    "category": "Identity & Access",
+    "description": "Interactive user sign-in events from Microsoft Entra ID including MFA, conditional access, and location",
+    "keywords": [
+      "sign-in",
+      "login",
+      "authentication",
+      "entra",
+      "aad",
+      "mfa",
+      "conditional access",
+      "identity"
+    ],
+    "mitreSources": [
+      "User Account: Authentication",
+      "Logon Session: Logon Session Creation"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "medium",
+    "volumeDriver": "sign-in",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AuditLogs",
+    "connector": "Microsoft Entra ID",
+    "classification": "primary",
+    "valueRule": "C3",
+    "category": "Identity & Access",
+    "description": "Entra ID directory audit events including user, group, role, and application changes",
+    "keywords": [
+      "audit",
+      "entra",
+      "aad",
+      "directory",
+      "role",
+      "group",
+      "application",
+      "identity"
+    ],
+    "mitreSources": [
+      "User Account: User Account Modification",
+      "Active Directory: Active Directory Object Modification",
+      "Group: Group Modification"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "medium",
+    "volumeDriver": "admin-action",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AADRiskyUsers",
+    "connector": "Microsoft Entra ID Identity Protection",
+    "classification": "primary",
+    "valueRule": "C1",
+    "category": "Identity & Access",
+    "description": "Users flagged as risky by Entra ID Identity Protection based on aggregated risk signals",
+    "keywords": [
+      "risky",
+      "users",
+      "identity protection",
+      "entra",
+      "aad",
+      "risk",
+      "compromise"
+    ],
+    "mitreSources": [
+      "User Account: Authentication"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "low",
+    "volumeDriver": "alert",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AADUserRiskEvents",
+    "connector": "Microsoft Entra ID Identity Protection",
+    "classification": "primary",
+    "valueRule": "C1",
+    "category": "Identity & Access",
+    "description": "Individual risk detection events such as leaked credentials, anonymous IP sign-ins, and impossible travel",
+    "keywords": [
+      "risk",
+      "events",
+      "identity protection",
+      "leaked credentials",
+      "impossible travel",
+      "entra",
+      "aad"
+    ],
+    "mitreSources": [
+      "User Account: Authentication"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "low",
+    "volumeDriver": "alert",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "SecurityAlert",
+    "connector": "Microsoft Sentinel (various)",
+    "classification": "primary",
+    "valueRule": "C1",
+    "category": "Security Alerts",
+    "description": "Aggregated security alerts from all connected Microsoft and third-party providers",
+    "keywords": [
+      "alerts",
+      "detections",
+      "incidents",
+      "security",
+      "sentinel"
+    ],
+    "mitreSources": [],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "low",
+    "volumeDriver": "alert",
+    "isFree": true,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "SecurityIncident",
+    "connector": "Microsoft Sentinel",
+    "classification": "primary",
+    "valueRule": "C1",
+    "category": "Security Alerts",
+    "description": "Sentinel incidents created from correlated alerts and manual escalation",
+    "keywords": [
+      "incidents",
+      "cases",
+      "sentinel",
+      "triage",
+      "soc"
+    ],
+    "mitreSources": [],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "low",
+    "volumeDriver": "alert",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "platform": true,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules",
+      "microsoft-learn-log-billing"
+    ]
+  },
+  {
+    "tableName": "AzureActivity",
+    "connector": "Azure Activity Log",
+    "classification": "primary",
+    "valueRule": "C3",
+    "category": "Cloud Control Plane",
+    "description": "Azure subscription-level management events including resource CRUD, RBAC changes, and service health",
+    "keywords": [
+      "azure",
+      "activity",
+      "arm",
+      "management",
+      "resource",
+      "rbac",
+      "control plane"
+    ],
+    "mitreSources": [
+      "Cloud Service: Cloud Service Modification"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "medium",
+    "volumeDriver": "admin-action",
+    "isFree": true,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "OfficeActivity",
+    "connector": "Microsoft 365",
+    "classification": "primary",
+    "valueRule": "C6",
+    "category": "Cloud Control Plane",
+    "description": "Office 365 audit events covering Exchange, SharePoint, OneDrive, and Teams user and admin activities",
+    "keywords": [
+      "office",
+      "365",
+      "sharepoint",
+      "exchange",
+      "teams",
+      "onedrive",
+      "audit"
+    ],
+    "mitreSources": [
+      "Application Log: Application Log Content"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "high",
+    "volumeDriver": "activity",
+    "isFree": true,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "MicrosoftGraphActivityLogs",
+    "connector": "Microsoft Graph Activity Logs",
+    "classification": "primary",
+    "valueRule": "C7",
+    "category": "Identity & Access",
+    "description": "Microsoft Graph API request activity logs showing API calls made by applications and users",
+    "keywords": [
+      "graph",
+      "api",
+      "activity",
+      "microsoft",
+      "application",
+      "request"
+    ],
+    "mitreSources": [
+      "Application Log: Application Log Content"
+    ],
+    "recommendedTier": "datalake",
+    "tierRule": "T3",
+    "volumeClass": "very-high",
+    "volumeDriver": "api-request",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AzureDiagnostics",
+    "connector": "Azure Diagnostic Settings (legacy Azure Diagnostics mode)",
+    "classification": "primary",
+    "valueRule": "C5",
+    "category": "Infrastructure Diagnostics",
+    "description": "Consolidated diagnostic logs from Azure resources including Key Vault, SQL, App Gateway, and more. Legacy collection mode with a 500-column cap; prefer resource-specific tables (AZFW*, AGW*, AKS*, AZKVAuditLogs) where the service offers them",
+    "keywords": [
+      "diagnostics",
+      "azure",
+      "resource",
+      "key vault",
+      "sql",
+      "app gateway"
+    ],
+    "mitreSources": [
+      "Cloud Service: Cloud Service Modification",
+      "Network Traffic: Network Traffic Flow"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T5",
+    "volumeClass": "high",
+    "volumeDriver": "application-trace",
+    "isFree": false,
+    "recommendedRetentionDays": 180,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "microsoft-learn-table-features",
+      "log-baseline-classification-rules",
+      "azure-sentinel-rule-corpus",
+      "acsc-priority-logs-siem",
+      "cisa-m-21-31-guidance"
+    ]
+  },
+  {
+    "tableName": "AZKVAuditLogs",
+    "connector": "Azure Key Vault",
+    "classification": "primary",
+    "valueRule": "C7",
+    "category": "Cloud Control Plane",
+    "description": "Azure Key Vault data plane audit events for secret, key and certificate operations with caller identity and result",
+    "keywords": [
+      "key",
+      "vault",
+      "secret",
+      "certificate",
+      "audit",
+      "access"
+    ],
+    "mitreSources": [],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "medium",
+    "volumeDriver": "data-access",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AZFWThreatIntel",
+    "connector": "Azure Firewall",
+    "classification": "primary",
+    "valueRule": "C1",
+    "category": "Network Security",
+    "description": "Azure Firewall threat intelligence hits indicating known malicious IP/domain connections",
+    "keywords": [
+      "firewall",
+      "threat intelligence",
+      "azure firewall",
+      "malicious",
+      "ioc"
+    ],
+    "mitreSources": [
+      "Network Traffic: Network Traffic Flow"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "low",
+    "volumeDriver": "alert",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "AGWFirewallLogs",
+    "connector": "Azure Application Gateway WAF",
+    "classification": "primary",
+    "valueRule": "C5",
+    "category": "Network Security",
+    "description": "Azure Application Gateway WAF logs with OWASP rule matches, blocked requests, and web attack detections",
+    "keywords": [
+      "application gateway",
+      "waf",
+      "firewall",
+      "owasp",
+      "sql injection",
+      "xss",
+      "web attack"
+    ],
+    "mitreSources": [
+      "Network Traffic: Network Traffic Content"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "high",
+    "volumeDriver": "web-request",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "StorageBlobLogs",
+    "connector": "Azure Storage Account",
+    "classification": "primary",
+    "valueRule": "C7",
+    "category": "Storage Access",
+    "description": "Azure Blob Storage access logs including read, write, and delete operations on blobs and containers",
+    "keywords": [
+      "storage",
+      "blob",
+      "access",
+      "azure",
+      "data",
+      "exfiltration"
+    ],
+    "mitreSources": [
+      "Cloud Storage: Cloud Storage Access"
+    ],
+    "recommendedTier": "datalake",
+    "tierRule": "T3",
+    "volumeClass": "very-high",
+    "volumeDriver": "data-access",
+    "isFree": false,
+    "recommendedRetentionDays": 180,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "acsc-priority-logs-siem",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "SQLSecurityAuditEvents",
+    "connector": "Azure SQL Database",
+    "classification": "primary",
+    "valueRule": "C7",
+    "category": "Data Platform",
+    "description": "Azure SQL Database and Managed Instance auditing events with statement, principal, client IP and success flag",
+    "keywords": [
+      "sql",
+      "database",
+      "audit",
+      "statement",
+      "login",
+      "principal"
+    ],
+    "mitreSources": [],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "high",
+    "volumeDriver": "data-access",
+    "isFree": false,
+    "recommendedRetentionDays": 180,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  },
+  {
+    "tableName": "BehaviorAnalytics",
+    "connector": "Microsoft Sentinel UEBA",
+    "classification": "primary",
+    "valueRule": "C8",
+    "category": "Identity & Access",
+    "description": "User and Entity Behavior Analytics results showing anomalous activities and risk scores",
+    "keywords": [
+      "ueba",
+      "behavior",
+      "analytics",
+      "anomaly",
+      "risk",
+      "user"
+    ],
+    "mitreSources": [
+      "User Account: Authentication"
+    ],
+    "recommendedTier": "analytics",
+    "tierRule": "T1",
+    "volumeClass": "high",
+    "volumeDriver": "activity",
+    "isFree": false,
+    "recommendedRetentionDays": 365,
+    "sourceIds": [
+      "log-horizon-classifications",
+      "log-baseline-volume-model",
+      "log-baseline-classification-rules"
+    ]
+  }
+]

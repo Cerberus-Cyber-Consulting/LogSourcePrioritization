@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/tenant.schema.json",
+  "title": "Tenant connection settings (written by the setup wizard, POST /api/tenants)",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "Entra tenant id (GUID)"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "workspaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string"
+          },
+          "resourceGroup": {
+            "type": "string"
+          },
+          "workspaceName": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Log Analytics workspace (customer) ID, a GUID"
+          }
+        },
+        "required": [
+          "subscriptionId",
+          "resourceGroup",
+          "workspaceName",
+          "workspaceId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "pkce",
+            "microsoft-apps",
+            "offline"
+          ],
+          "description": "pkce = browser sign-in with the user's own app registration (recommended). microsoft-apps = browser sign-in through Microsoft's public apps (Microsoft Graph Command Line Tools for Graph, Microsoft Azure PowerShell for ARM and Log Analytics), no clientId. offline = demo data."
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Application (client) id of the user's own single-tenant app registration. Not a secret."
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "pkce"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode",
+          "clientId"
+        ]
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "Per-tenant windows and switches. A missing value means the default.",
+      "properties": {
+        "activityDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "default": 30,
+          "description": "Window in which a table receives data (Usage and probes)"
+        },
+        "recentDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "default": 7,
+          "description": "Data in the activity window but none in the last recentDays = stale. At most activityDays."
+        },
+        "xdrActivityDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 7,
+          "description": "Advanced hunting window for Defender XDR tables; advanced hunting keeps 30 days"
+        },
+        "baselineLayer": {
+          "enum": [
+            "minimum",
+            "recommended",
+            "plus",
+            "profile"
+          ],
+          "default": "recommended",
+          "description": "The layer coverage is headlined against; profile: the selected profile’s own layer"
+        },
+        "probeEmptyTables": {
+          "type": "boolean",
+          "default": true,
+          "description": "Probe Analytics tables that Usage does not report (free)"
+        },
+        "probeLowCostPlans": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also probe Basic and Auxiliary tables: billed per GB scanned"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "description": "Id of the baseline profile in <data>/_profiles/ to assess against; absent: the Log Baseline as published"
+        }
+      },
+      "additionalProperties": false
+    },
+    "demo": {
+      "type": "boolean",
+      "description": "True when the content is synthetic sample data, never set by the engine"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "alias",
+    "auth"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "auth": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "pkce",
+                  "microsoft-apps"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tenantId"
+        ]
+      }
+    }
+  ]
+}

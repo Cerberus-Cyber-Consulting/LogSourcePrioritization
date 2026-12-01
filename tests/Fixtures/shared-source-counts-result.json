@@ -1,0 +1,18 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "LspSource", "type": "string" },
+        { "name": "S0", "type": "long" },
+        { "name": "R0", "type": "long" },
+        { "name": "S1", "type": "long" },
+        { "name": "R1", "type": "long" }
+      ],
+      "rows": [
+        [ "fortigate", 4, 4, 4, 3 ],
+        [ "unmatched", 2, 2, 0, 0 ]
+      ]
+    }
+  ]
+}

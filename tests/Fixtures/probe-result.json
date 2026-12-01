@@ -1,0 +1,16 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "Rows", "type": "long" },
+        { "name": "First", "type": "datetime" },
+        { "name": "Last", "type": "datetime" },
+        { "name": "Table", "type": "string" }
+      ],
+      "rows": [
+        [ 1200, "2026-10-20T07:00:00Z", "2026-11-12T22:15:00Z", "SecurityEvent" ]
+      ]
+    }
+  ]
+}

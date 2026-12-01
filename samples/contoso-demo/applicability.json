@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "alias": "contoso-demo",
+  "updatedAt": "2026-11-15T14:30:00Z",
+  "connectors": {
+    "Azure Firewall": {
+      "state": "not-in-use",
+      "note": "No Azure Firewall: the perimeter is FortiGate.",
+      "decidedAt": "2026-11-15T14:20:00Z"
+    },
+    "Azure SQL Database": {
+      "state": "not-in-use",
+      "note": "No Azure SQL; the databases run on-premises.",
+      "decidedAt": "2026-11-15T14:21:00Z"
+    },
+    "Fortinet FortiGate (CEF via AMA)": {
+      "state": "in-use",
+      "note": "Perimeter firewalls, two HA pairs.",
+      "decidedAt": "2026-11-15T14:22:00Z"
+    },
+    "Microsoft Defender for Identity": {
+      "state": "in-use",
+      "note": "Licensed with E5; sensors are being rolled out.",
+      "decidedAt": "2026-11-15T14:24:00Z"
+    },
+    "Windows Forwarded Events via AMA": {
+      "state": "not-in-use",
+      "note": "Test collector only, to be removed.",
+      "decidedAt": "2026-11-15T14:26:00Z"
+    }
+  },
+  "customClassifications": [
+    {
+      "tableName": "ContosoVpn_CL",
+      "connector": "Contoso VPN Gateway (custom)",
+      "classification": "primary",
+      "valueRule": "C2",
+      "category": "Identity & Access",
+      "description": "Sign-ins to the Contoso remote access VPN, sent through a data collection rule.",
+      "keywords": [
+        "vpn",
+        "remote access",
+        "contoso"
+      ],
+      "mitreSources": [
+        "User Account: Authentication",
+        "Logon Session: Logon Session Creation"
+      ],
+      "recommendedTier": "analytics",
+      "tierRule": "T1",
+      "volumeClass": "medium",
+      "volumeDriver": "sign-in",
+      "isFree": false,
+      "recommendedRetentionDays": 365
+    }
+  ],
+  "expectedSources": {
+    "AzureActivity": {
+      "dimension": "subscriptions",
+      "count": 9,
+      "note": "Every subscription in the tenant root group.",
+      "decidedAt": "2026-11-15T14:27:00Z"
+    },
+    "CommonSecurityLog:fortigate": {
+      "dimension": "devices",
+      "count": 4,
+      "note": "Two HA pairs: four firewalls.",
+      "decidedAt": "2026-11-15T14:27:00Z"
+    },
+    "DeviceProcessEvents": {
+      "dimension": "devices",
+      "count": 450,
+      "note": "Intune-managed Windows devices.",
+      "decidedAt": "2026-11-15T14:28:00Z"
+    },
+    "Event": {
+      "dimension": "computers",
+      "count": 60,
+      "note": "Member servers in the CMDB.",
+      "decidedAt": "2026-11-15T14:28:00Z"
+    },
+    "SecurityEvent": {
+      "dimension": "computers",
+      "count": 60,
+      "decidedAt": "2026-11-15T14:28:00Z"
+    }
+  },
+  "dismissed": [
+    {
+      "id": "fe1b2d22e7e5a0fa",
+      "reason": "Accepted: Azure Activity is also exported to a storage account for two years (ticket SEC-12).",
+      "at": "2026-11-15T14:30:00Z"
+    }
+  ]
+}

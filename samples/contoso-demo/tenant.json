@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "alias": "contoso-demo",
+  "displayName": "Contoso",
+  "auth": {
+    "mode": "offline"
+  },
+  "demo": true
+}

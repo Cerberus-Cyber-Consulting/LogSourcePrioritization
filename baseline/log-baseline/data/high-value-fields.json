@@ -1,0 +1,2846 @@
+{
+  "AADNonInteractiveUserSignInLogs": {
+    "description": "Azure AD non-interactive sign-in logs - token refreshes, service-to-service, background auth",
+    "highValueFields": [
+      "AppDisplayName",
+      "ClientAppUsed",
+      "ConditionalAccessStatus",
+      "CorrelationId",
+      "IPAddress",
+      "Location",
+      "LocationDetails",
+      "ResourceDisplayName",
+      "ResultDescription",
+      "ResultType",
+      "RiskLevelDuringSignIn",
+      "TimeGenerated",
+      "UserAgent",
+      "UserId",
+      "UserPrincipalName"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep failures, risky sign-ins, and all emergency access account sign-ins in Analytics; routine token refreshes to Data Lake. Replace the placeholders with the object IDs of your emergency access accounts.",
+        "kql": "(ResultType != \"0\" or RiskLevelDuringSignIn != \"none\" or UserId in (\"<emergency-account-object-id-1>\", \"<emergency-account-object-id-2>\"))"
+      }
+    ]
+  },
+  "AADServicePrincipalSignInLogs": {
+    "description": "Identity & Access - Mined from 4 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "ResultType",
+      "OperationName",
+      "ServicePrincipalName",
+      "SourceSystem",
+      "AppID",
+      "Id",
+      "AADTenantId"
+    ],
+    "splitHints": []
+  },
+  "AADSignInEventsBeta": {
+    "description": "Mined from 12 community rules",
+    "highValueFields": [
+      "AccountObjectId",
+      "RiskLevelDuringSignIn",
+      "SessionId",
+      "ActionType",
+      "Timestamp",
+      "ApplicationId",
+      "DeviceName",
+      "InternetMessageId",
+      "RecipientObjectId",
+      "AccountDisplayName",
+      "ErrorCode",
+      "SenderFromAddress",
+      "TotalCount",
+      "RawEvent",
+      "RequestId",
+      "IsCompliant",
+      "DeviceTrustType",
+      "AccountObjectId1",
+      "RawEvent_Folders",
+      "Country",
+      "IsManaged",
+      "City",
+      "AadDeviceId",
+      "State",
+      "ClientAppUsed"
+    ],
+    "splitHints": []
+  },
+  "ABNORMAL_SECURITY_THREAT_LOG_CL": {
+    "description": "Unclassified - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "RecipientEmail",
+      "AttackType",
+      "MessageId",
+      "RemediationStatus",
+      "SenderEmail",
+      "Subject",
+      "TimeGenerated",
+      "AttackScore",
+      "PortalUrl",
+      "SenderIP",
+      "SenderName",
+      "ThreatCount"
+    ],
+    "splitHints": []
+  },
+  "AgentsInfo": {
+    "description": "Cloud Security - Mined from 11 public rules",
+    "highValueFields": [
+      "AgentId",
+      "LifecycleStatus",
+      "CreatedDateTime",
+      "Name",
+      "Platform",
+      "Instructions",
+      "Timestamp",
+      "PublishedStatus",
+      "Owners",
+      "McpServers",
+      "SharedWith"
+    ],
+    "splitHints": []
+  },
+  "AGWFirewallLogs": {
+    "description": "Mined from 6 community rules",
+    "highValueFields": [
+      "ClientIp",
+      "TimeGenerated",
+      "Action",
+      "Hostname",
+      "RequestUri",
+      "TransactionId",
+      "Message",
+      "DetailedMessage",
+      "DetailedData"
+    ],
+    "splitHints": []
+  },
+  "AIAgentsInfo": {
+    "description": "Mined from 17 community rules",
+    "highValueFields": [
+      "AIAgentId",
+      "AgentStatus",
+      "Timestamp",
+      "ActionType",
+      "TopicActions",
+      "Url",
+      "ParsedUrl",
+      "MCPName",
+      "AppIdentity",
+      "AgentName",
+      "AgentCreationTime",
+      "actionTopic",
+      "InstructionsRaw",
+      "TopicAction",
+      "OperationId",
+      "Port",
+      "ToolConnectionReference",
+      "AccessControlPolicy",
+      "CapabilitiesPos",
+      "TopicDetail",
+      "CreatorAccountUpn",
+      "TopicConnectionReference"
+    ],
+    "splitHints": []
+  },
+  "AlertEvidence": {
+    "description": "Security Alerts - Mined from 35 community rules",
+    "highValueFields": [
+      "AlertId",
+      "Title",
+      "DeviceId",
+      "DeviceName",
+      "AccountName",
+      "RemoteIP",
+      "EntityType",
+      "AccountSid",
+      "AccountDomain",
+      "NetworkMessageId",
+      "RemoteUrl",
+      "TimeGenerated",
+      "ServiceSource",
+      "FileName"
+    ],
+    "splitHints": []
+  },
+  "AlertInfo": {
+    "description": "Security Alerts - Mined from 30 community rules",
+    "highValueFields": [
+      "AlertId",
+      "Title",
+      "ServiceSource"
+    ],
+    "splitHints": []
+  },
+  "Anomalies": {
+    "description": "Security Alerts - Mined from 8 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "AnomalyTemplateName",
+      "Tactics",
+      "Score",
+      "Techniques",
+      "Description",
+      "ActivityInsights",
+      "SourceIpAddress",
+      "UserInsights",
+      "UserName",
+      "DeviceInsights",
+      "UserPrincipalName",
+      "AnomalyDetails"
+    ],
+    "splitHints": []
+  },
+  "AuditLogs": {
+    "description": "Azure AD audit logs - directory changes, app registrations, role assignments, group changes",
+    "highValueFields": [
+      "ActivityDisplayName",
+      "AdditionalDetails",
+      "Category",
+      "CorrelationId",
+      "Identity",
+      "InitiatedBy",
+      "LoggedByService",
+      "OperationName",
+      "Result",
+      "ResultReason",
+      "TargetResources",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep role/group changes, credential changes, app modifications, and all actions by emergency access accounts in Analytics. Replace the placeholders with the object IDs of your emergency access accounts.",
+        "kql": "(OperationName has \"Add member\" or OperationName has \"Remove member\" or OperationName has \"Add owner\" or OperationName has \"Remove owner\" or OperationName has \"role\" or OperationName has \"password\" or OperationName has \"credential\" or OperationName has \"application\" or OperationName has \"service principal\" or OperationName has \"policy\" or OperationName has \"conditional access\" or tostring(InitiatedBy.user.id) in (\"<emergency-account-object-id-1>\", \"<emergency-account-object-id-2>\"))"
+      }
+    ]
+  },
+  "Authomize_v2_CL": {
+    "description": "Mined from 27 community rules",
+    "highValueFields": [
+      "URL",
+      "Severity",
+      "Recommendation",
+      "Tactics",
+      "Category",
+      "Description",
+      "Policy",
+      "EventID"
+    ],
+    "splitHints": []
+  },
+  "AWSCloudTrail": {
+    "description": "Cloud Control Plane - Mined from 109 community rules",
+    "highValueFields": [
+      "UserIdentityUserName",
+      "EventName",
+      "ErrorMessage",
+      "UserIdentityArn",
+      "ErrorCode",
+      "SourceIpAddress",
+      "TimeGenerated",
+      "EventSource",
+      "UserAgent",
+      "UserIdentityAccountId",
+      "AWSRegion",
+      "RecipientAccountId",
+      "UserIdentityPrincipalid",
+      "SessionMfaAuthenticated",
+      "EventTypeName"
+    ],
+    "splitHints": []
+  },
+  "AWSSecurityHubFindings": {
+    "description": "Security Alerts - Mined from 11 community rules",
+    "highValueFields": [
+      "RecordState",
+      "ComplianceStatus",
+      "ComplianceSecurityControlId",
+      "AwsAccountId",
+      "AwsRegion",
+      "AwsSecurityFindingId",
+      "AwsSecurityFindingTitle",
+      "AwsSecurityFindingDescription",
+      "AwsSecurityFindingGeneratorId",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "AZFWApplicationRule": {
+    "description": "Network Flow - Mined from 4 community rules",
+    "highValueFields": [
+      "Fqdn",
+      "SourceIp",
+      "Protocol",
+      "TargetUrl",
+      "Type",
+      "Action",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "AZFWIdpsSignature": {
+    "description": "Network Security - Mined from 5 community rules",
+    "highValueFields": [
+      "Severity",
+      "SourceIp",
+      "Description",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "AZFWNetworkRule": {
+    "description": "Network Flow - Mined from 3 public rules",
+    "highValueFields": [
+      "DestinationPort",
+      "SourcePort",
+      "Protocol",
+      "TimeGenerated",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "AzureActivity": {
+    "description": "Azure platform activity log - resource CRUD, RBAC changes, policy events, service health",
+    "highValueFields": [
+      "_ResourceId",
+      "ActivityStatusValue",
+      "Authorization",
+      "Caller",
+      "CallerIpAddress",
+      "CategoryValue",
+      "HTTPRequest",
+      "Level",
+      "OperationName",
+      "OperationNameValue",
+      "Properties",
+      "Resource",
+      "ResourceGroup",
+      "ResourceId",
+      "ResourceProviderValue",
+      "SubscriptionId",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep write/delete operations and failures in Analytics; read-only success events to Data Lake",
+        "kql": "CategoryValue in (\"Administrative\", \"Security\", \"Policy\") or ActivityStatusValue == \"Failed\" or (OperationNameValue has \"delete\" or OperationNameValue has \"write\" or OperationNameValue has \"action\")"
+      }
+    ]
+  },
+  "AzureDiagnostics": {
+    "description": "Azure resource diagnostic logs - diverse schema varies by resource type (NSG, KeyVault, SQL, etc.)",
+    "highValueFields": [
+      "anomalyScore",
+      "ApplicationName",
+      "CallerIPAddress",
+      "Category",
+      "ClientIP",
+      "CorrelationId",
+      "Database",
+      "DurationMs",
+      "HostName",
+      "Level",
+      "Name",
+      "OperationName",
+      "PrincipalName",
+      "Properties",
+      "requestUri_s",
+      "Resource",
+      "ResourceGroup",
+      "ResourceId",
+      "ResourceType",
+      "ResultDescription",
+      "ResultSignature",
+      "ResultType",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep failures, Key Vault access, NSG flow denies, and high-severity events in Analytics",
+        "kql": "ResultType == \"Failed\" or Level == \"Error\" or Level == \"Critical\" or Category in (\"AuditEvent\", \"NetworkSecurityGroupEvent\", \"NetworkSecurityGroupRuleCounter\") or (OperationName has \"SecretGet\" or OperationName has \"SecretSet\" or OperationName has \"SecretDelete\" or OperationName has \"KeyGet\" or OperationName has \"VaultGet\")"
+      }
+    ]
+  },
+  "AzureNetworkAnalytics_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "AzureNetworkAnalytics_CL_TimeGenerated",
+      "PIPs",
+      "HostName",
+      "IndicatorId",
+      "PIP",
+      "FlowStatus_s",
+      "NetworkSourceIP",
+      "EmailSourceIpAddress",
+      "Description",
+      "ExpirationDateTime",
+      "Id",
+      "Caller",
+      "Slope",
+      "PublicIPAddresses_s",
+      "PublicIPs",
+      "NSG_Name",
+      "DestPublicIPs_s",
+      "IndicatorType",
+      "TrafficLightProtocolLevel",
+      "NSGList_s",
+      "ActivitySubstatusValue"
+    ],
+    "splitHints": []
+  },
+  "BehaviorAnalytics": {
+    "description": "Identity & Access - Mined from 46 community rules",
+    "highValueFields": [
+      "ActivityInsights",
+      "UserPrincipalName",
+      "ActivityType",
+      "SourceIPAddress",
+      "TimeGenerated",
+      "UsersInsights",
+      "InvestigationPriority",
+      "DevicesInsights",
+      "ActionType",
+      "SourceIPLocation"
+    ],
+    "splitHints": []
+  },
+  "BHEAttackPathsData_CL": {
+    "description": "Mined from 80 community rules",
+    "highValueFields": [
+      "Finding"
+    ],
+    "splitHints": []
+  },
+  "CheckpointHEC_CL": {
+    "description": "Email Security - Mined from 6 public rules, fields not schema-verified",
+    "highValueFields": [
+      "EventCategory",
+      "TimeGenerated",
+      "EmailFromEmail",
+      "EmailMessageId",
+      "EmailSubject",
+      "EventCurrentState",
+      "PhishingDetections",
+      "SpamDetections",
+      "User"
+    ],
+    "splitHints": []
+  },
+  "CloudAppEvents": {
+    "description": "Cloud Security - Mined from 167 community rules",
+    "highValueFields": [
+      "ActionType",
+      "AccountObjectId",
+      "Application",
+      "AccountDisplayName",
+      "TimeGenerated",
+      "IPAddress",
+      "ReportId"
+    ],
+    "splitHints": []
+  },
+  "CloudAuditEvents": {
+    "description": "Cloud Control Plane - Mined from 3 public rules",
+    "highValueFields": [
+      "ActionType",
+      "AzureResourceId",
+      "CountryCode",
+      "DataSource",
+      "IsAnonymousProxy",
+      "OperationName"
+    ],
+    "splitHints": []
+  },
+  "CloudStorageAggregatedEvents": {
+    "description": "Storage Access - Mined from 3 public rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "OperationsCount",
+      "ServiceType",
+      "StorageAccount",
+      "StorageContainer",
+      "SuccessfulOperationsCount",
+      "SuccessfulReadOperations",
+      "UserAgentHeader",
+      "DistinctGetOperations",
+      "FailedOperationsCount",
+      "OperationNamesList",
+      "TotalResponseLength"
+    ],
+    "splitHints": []
+  },
+  "CognniIncidents_CL": {
+    "description": "Data Security - Mined from 15 community rules",
+    "highValueFields": [
+      "informationType_s",
+      "Severity",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "CommonSecurityLog": {
+    "description": "CEF-formatted logs from firewalls, proxies, IDS/IPS, WAFs, and other network security appliances",
+    "highValueFields": [
+      "Activity",
+      "ApplicationProtocol",
+      "DestinationIP",
+      "DestinationPort",
+      "DestinationUserName",
+      "DeviceAction",
+      "DeviceEventClassID",
+      "DeviceName",
+      "DeviceProduct",
+      "DeviceVendor",
+      "LogSeverity",
+      "Message",
+      "Protocol",
+      "RequestMethod",
+      "RequestURL",
+      "SimplifiedDeviceAction",
+      "SourceHostName",
+      "SourceIP",
+      "SourcePort",
+      "SourceUserName",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep denied/blocked/alert actions and high-severity events in Analytics",
+        "kql": "(DeviceAction has \"Deny\" or DeviceAction has \"Block\" or DeviceAction has \"Drop\" or DeviceAction has \"Reject\" or DeviceAction has \"Alert\" or DeviceAction has \"Reset\") or toint(LogSeverity) >= 7"
+      }
+    ]
+  },
+  "ContraForceEvents_CL": {
+    "description": "Security Alerts - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "ActivityAction",
+      "ActivityType",
+      "ActorEmail",
+      "ActorName",
+      "CfWorkspaceId",
+      "EventId",
+      "TargetResourceId",
+      "TargetResourceName",
+      "TargetResourceType",
+      "TimeGenerated",
+      "Metadata",
+      "FromRole",
+      "MemberEmail",
+      "Members",
+      "MemberType",
+      "ToRole"
+    ],
+    "splitHints": []
+  },
+  "ContrastADR_CL": {
+    "description": "Application Logs - Mined from 5 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "incidentId_s"
+    ],
+    "splitHints": []
+  },
+  "ContrastWAFLogs_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "incidentId_s"
+    ],
+    "splitHints": []
+  },
+  "CopilotActivity": {
+    "description": "Cloud Control Plane - Mined from 6 community rules",
+    "highValueFields": [
+      "ActorName",
+      "RecordType",
+      "SrcIpAddr",
+      "TimeGenerated",
+      "ActorUserId",
+      "LLMEventData",
+      "AIModelName",
+      "ActorUserType"
+    ],
+    "splitHints": []
+  },
+  "CortexXDR_Incidents_CL": {
+    "description": "Security Alerts - Mined from 3 community rules",
+    "highValueFields": [
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "CyberArk_AuditEvents_CL": {
+    "description": "Identity & Access - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "actionType",
+      "TimeGenerated",
+      "auditType",
+      "CyberArkTenantId",
+      "serviceName",
+      "targetAccount",
+      "cd_changeType",
+      "Fails",
+      "firstFail",
+      "firstSuccess",
+      "identityType",
+      "lastFail",
+      "Successes",
+      "userId"
+    ],
+    "splitHints": []
+  },
+  "CybereinforceCTE_CL": {
+    "description": "Network Security - Mined from 18 public rules, fields not schema-verified",
+    "highValueFields": [
+      "EventType",
+      "TenantId",
+      "TimeGenerated",
+      "Category",
+      "Severity",
+      "AppName",
+      "DeviceId",
+      "HostName",
+      "DeviceOs",
+      "DeviceUser",
+      "Actor",
+      "IsIoc",
+      "Pattern",
+      "UsedPct",
+      "AccountName",
+      "DeviceVersion",
+      "RuleId",
+      "RuleName",
+      "UPNSuffix",
+      "Url",
+      "Action",
+      "ActiveDevices",
+      "ClientIp",
+      "ClientPort",
+      "DaysRemaining"
+    ],
+    "splitHints": []
+  },
+  "CyfirmaCompromisedAccounts_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "ProviderName",
+      "Category",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "CyfirmaIndicators_CL": {
+    "description": "Mined from 36 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "ThreatType",
+      "Description",
+      "ProductName",
+      "Tags",
+      "IndicatorID",
+      "ConfidenceScore",
+      "Sources",
+      "ThreatActors",
+      "RecommendedActions",
+      "Roles",
+      "ProviderName",
+      "SecurityVendors",
+      "Country",
+      "IPv4",
+      "extensionKeyStr",
+      "extensionKeys",
+      "IPv6",
+      "URL"
+    ],
+    "splitHints": []
+  },
+  "CyfirmaVulnerabilities_CL": {
+    "description": "Mined from 4 community rules",
+    "highValueFields": [
+      "extensionKeyStr",
+      "extensionKeys",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "CynerioEvent_CL": {
+    "description": "IoT/OT Security - Mined from 5 community rules",
+    "highValueFields": [
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "Cyren_Indicators_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "Risk",
+      "DetectionCount",
+      "MaliciousURL",
+      "Latest",
+      "IPAddress",
+      "HoursAgo"
+    ],
+    "splitHints": []
+  },
+  "DataverseActivity": {
+    "description": "Cloud Control Plane - Mined from 35 community rules",
+    "highValueFields": [
+      "UserId",
+      "InstanceUrl",
+      "TimeGenerated",
+      "ClientIp",
+      "Message",
+      "EntityName",
+      "Fields",
+      "UserAgent",
+      "OriginalObjectId"
+    ],
+    "splitHints": []
+  },
+  "DeviceEvents": {
+    "description": "Endpoint Detection - Mined from 85 community rules",
+    "highValueFields": [
+      "ActionType",
+      "DeviceName",
+      "InitiatingProcessFileName",
+      "FileName",
+      "DeviceId",
+      "InitiatingProcessCommandLine",
+      "AdditionalFields",
+      "TimeGenerated",
+      "RemoteUrl",
+      "FolderPath",
+      "SHA1",
+      "AccountName",
+      "InitiatingProcessFolderPath",
+      "InitiatingProcessId",
+      "InitiatingProcessAccountDomain",
+      "InitiatingProcessAccountName",
+      "InitiatingProcessAccountUpn",
+      "InitiatingProcessParentFileName"
+    ],
+    "splitHints": []
+  },
+  "DeviceFileCertificateInfo": {
+    "description": "Endpoint Detection - Mined from 52 community rules",
+    "highValueFields": [
+      "DeviceName",
+      "Signer",
+      "DeviceId",
+      "CertificateExpirationTime",
+      "SignerHash",
+      "Issuer",
+      "IsSigned",
+      "IsRootSignerMicrosoft",
+      "CertificateCreationTime",
+      "IssuerHash",
+      "SHA1",
+      "SignatureType",
+      "CrlDistributionPointUrls",
+      "IsTrusted"
+    ],
+    "splitHints": []
+  },
+  "DeviceFileEvents": {
+    "description": "Defender for Endpoint file creation, modification, and deletion events",
+    "highValueFields": [
+      "ActionType",
+      "DeviceId",
+      "DeviceName",
+      "FileName",
+      "FileOriginReferrerUrl",
+      "FileOriginUrl",
+      "FolderPath",
+      "InitiatingProcessAccountDomain",
+      "InitiatingProcessAccountName",
+      "InitiatingProcessCommandLine",
+      "InitiatingProcessFileName",
+      "InitiatingProcessFolderPath",
+      "InitiatingProcessParentFileName",
+      "MD5",
+      "SHA1",
+      "SHA256",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep file events from suspicious processes and in sensitive paths in Analytics",
+        "kql": "ActionType in (\"FileCreated\", \"FileModified\") and ((FolderPath has \"\\\\System32\\\\\" or FolderPath has \"\\\\Startup\\\\\" or FolderPath has \"\\\\Tasks\\\\\" or FolderPath has \"\\\\Temp\\\\\") or FileName endswith_cs \".exe\" or FileName endswith_cs \".dll\" or FileName endswith_cs \".ps1\" or FileName endswith_cs \".bat\" or FileName endswith_cs \".vbs\")"
+      }
+    ]
+  },
+  "DeviceImageLoadEvents": {
+    "description": "Endpoint Detection - Mined from 20 community rules",
+    "highValueFields": [
+      "FolderPath",
+      "InitiatingProcessFileName",
+      "FileName",
+      "DeviceName",
+      "InitiatingProcessParentFileName",
+      "DeviceId",
+      "ActionType",
+      "TimeGenerated",
+      "InitiatingProcessCommandLine",
+      "SHA1",
+      "SHA256"
+    ],
+    "splitHints": []
+  },
+  "DeviceInfo": {
+    "description": "Endpoint Detection - Mined from 31 community rules",
+    "highValueFields": [
+      "DeviceId",
+      "DeviceName",
+      "PublicIP",
+      "TenantId",
+      "OnboardingStatus",
+      "LoggedOnUsers"
+    ],
+    "splitHints": []
+  },
+  "DeviceLogonEvents": {
+    "description": "Defender for Endpoint logon and authentication events",
+    "highValueFields": [
+      "AccountDomain",
+      "AccountName",
+      "AccountSid",
+      "ActionType",
+      "DeviceId",
+      "DeviceName",
+      "FailureReason",
+      "InitiatingProcessCommandLine",
+      "InitiatingProcessFileName",
+      "IsLocalAdmin",
+      "LogonType",
+      "RemoteDeviceName",
+      "RemoteIP",
+      "RemoteIPType",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep remote logons, failed logons, and admin logons in Analytics",
+        "kql": "ActionType == \"LogonFailed\" or LogonType in (\"RemoteInteractive\", \"Network\", \"CachedRemoteInteractive\") or IsLocalAdmin == true"
+      }
+    ]
+  },
+  "DeviceNetworkEvents": {
+    "description": "Defender for Endpoint network connection events",
+    "highValueFields": [
+      "ActionType",
+      "DeviceId",
+      "DeviceName",
+      "InitiatingProcessCommandLine",
+      "InitiatingProcessFileName",
+      "InitiatingProcessParentFileName",
+      "InitiatingProcessVersionInfoCompanyName",
+      "InitiatingProcessVersionInfoProductName",
+      "LocalIP",
+      "LocalPort",
+      "Protocol",
+      "RemoteIP",
+      "RemoteIPType",
+      "RemotePort",
+      "RemoteUrl",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep connections from suspicious processes and uncommon ports in Analytics",
+        "kql": "(InitiatingProcessFileName =~ \"powershell.exe\" or InitiatingProcessFileName =~ \"pwsh.exe\" or InitiatingProcessFileName =~ \"cmd.exe\" or InitiatingProcessFileName =~ \"wscript.exe\" or InitiatingProcessFileName =~ \"cscript.exe\" or InitiatingProcessFileName =~ \"mshta.exe\" or InitiatingProcessFileName =~ \"rundll32.exe\" or InitiatingProcessFileName =~ \"certutil.exe\" or tolong(RemotePort) in (22, 23, 445, 3389, 5985, 5986, 4444, 8080, 8443, 1337))"
+      }
+    ]
+  },
+  "DeviceNetworkInfo": {
+    "description": "Endpoint Detection - Mined from 16 community rules",
+    "highValueFields": [
+      "DeviceId",
+      "NetworkAdapterStatus",
+      "IPAddresses",
+      "ConnectedNetworks",
+      "DeviceName",
+      "IPv4Dhcp",
+      "DefaultGateways"
+    ],
+    "splitHints": []
+  },
+  "DeviceProcessEvents": {
+    "description": "Defender for Endpoint process creation and execution events",
+    "highValueFields": [
+      "AccountDomain",
+      "AccountName",
+      "AccountSid",
+      "DeviceId",
+      "DeviceName",
+      "FileName",
+      "FolderPath",
+      "InitiatingProcessCommandLine",
+      "InitiatingProcessFileName",
+      "InitiatingProcessFolderPath",
+      "InitiatingProcessParentFileName",
+      "LogonId",
+      "MD5",
+      "ProcessCommandLine",
+      "ProcessCreationTime",
+      "ProcessId",
+      "ProcessVersionInfoCompanyName",
+      "ProcessVersionInfoProductName",
+      "SHA1",
+      "SHA256",
+      "TimeGenerated"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep suspicious process patterns in Analytics (LOLBins, scripting engines, unsigned, unusual paths)",
+        "kql": "(FileName =~ \"powershell.exe\" or FileName =~ \"pwsh.exe\" or FileName =~ \"cmd.exe\" or FileName =~ \"wscript.exe\" or FileName =~ \"cscript.exe\" or FileName =~ \"mshta.exe\" or FileName =~ \"regsvr32.exe\" or FileName =~ \"rundll32.exe\" or FileName =~ \"certutil.exe\" or FileName =~ \"bitsadmin.exe\" or FileName =~ \"msiexec.exe\" or FileName =~ \"wmic.exe\" or FileName =~ \"net.exe\" or FileName =~ \"net1.exe\" or FileName =~ \"nltest.exe\" or FileName =~ \"dsquery.exe\" or FileName =~ \"psexec.exe\" or FileName =~ \"schtasks.exe\" or FileName =~ \"sc.exe\" or FileName =~ \"whoami.exe\" or FileName =~ \"tasklist.exe\" or FileName =~ \"systeminfo.exe\") or (FolderPath has \"\\\\Temp\\\\\" or FolderPath has \"\\\\AppData\\\\\" or FolderPath has \"\\\\ProgramData\\\\\" or FolderPath has \"\\\\Downloads\\\\\")"
+      }
+    ]
+  },
+  "DeviceRegistryEvents": {
+    "description": "Endpoint Detection - Mined from 20 community rules",
+    "highValueFields": [
+      "RegistryKey",
+      "ActionType",
+      "RegistryValueData",
+      "InitiatingProcessFileName",
+      "DeviceName",
+      "RegistryValueName",
+      "InitiatingProcessCommandLine",
+      "InitiatingProcessParentFileName",
+      "InitiatingProcessAccountName",
+      "PreviousRegistryValueData",
+      "DeviceId"
+    ],
+    "splitHints": []
+  },
+  "DeviceTvmInfoGathering": {
+    "description": "Mined from 5 community rules",
+    "highValueFields": [
+      "DataRefreshTimestamp",
+      "AvSignatureDataRefreshTime",
+      "AvSignaturePublishTime",
+      "DeviceName",
+      "OSPlatform",
+      "DeviceId",
+      "AvIsPlatformUpToDateTemp",
+      "AvIsSignatureUpToDate",
+      "AvIsEngineUpToDate",
+      "AvIsSignatureUpToDateTemp",
+      "AvIsPlatformUpToDate",
+      "AvMode",
+      "AvIsEngineUpToDateTemp",
+      "AvPlatformVersion",
+      "AvEngineVersion",
+      "AvSecurityIntelVersion"
+    ],
+    "splitHints": []
+  },
+  "DeviceTvmSecureConfigurationAssessment": {
+    "description": "Posture Management - Mined from 3 community rules",
+    "highValueFields": [
+      "OSPlatform",
+      "ConfigurationId",
+      "DeviceId",
+      "Context",
+      "IsApplicable",
+      "IsCompliant",
+      "DeviceName"
+    ],
+    "splitHints": []
+  },
+  "DeviceTvmSoftwareInventory": {
+    "description": "Vulnerability Management - Mined from 3 public rules",
+    "highValueFields": [
+      "DeviceName",
+      "SoftwareName",
+      "DeviceId",
+      "SoftwareVersion",
+      "OSPlatform",
+      "SoftwareVendor"
+    ],
+    "splitHints": []
+  },
+  "DeviceTvmSoftwareVulnerabilities": {
+    "description": "Vulnerability Management - Mined from 6 community rules",
+    "highValueFields": [
+      "SoftwareName",
+      "CveId",
+      "DeviceName",
+      "SoftwareVendor",
+      "DeviceId"
+    ],
+    "splitHints": []
+  },
+  "DNS_Summarized_Logs_ip_CL": {
+    "description": "Mined from 5 community rules",
+    "highValueFields": [
+      "EventTime_t",
+      "TimeGenerated",
+      "EventTime",
+      "SrcIpAddr",
+      "max_TimeGenerated",
+      "EventResultDetails_s",
+      "DnsQuery",
+      "SrcIpAddr1",
+      "DnsQuery_s",
+      "TotalCount",
+      "SrcIpAddr_s",
+      "DnsQuery1",
+      "EventResultDetails"
+    ],
+    "splitHints": []
+  },
+  "DnsEvents": {
+    "description": "Network Security - Mined from 23 community rules",
+    "highValueFields": [
+      "Name",
+      "TimeGenerated",
+      "ClientIP",
+      "IPAddresses",
+      "SubType",
+      "Computer",
+      "Type",
+      "EventID",
+      "SourceSystem"
+    ],
+    "splitHints": []
+  },
+  "DuoActivity_CL": {
+    "description": "Identity & Access - Mined from 11 public rules, fields not schema-verified",
+    "highValueFields": [
+      "ActionName",
+      "ActorName",
+      "AccessDeviceIp",
+      "TimeGenerated",
+      "TargetName",
+      "OutcomeResult"
+    ],
+    "splitHints": []
+  },
+  "DuoAuthentication_CL": {
+    "description": "Identity & Access - Mined from 9 public rules, fields not schema-verified",
+    "highValueFields": [
+      "UserName",
+      "AccessDeviceIp",
+      "Result",
+      "TimeGenerated",
+      "Reason",
+      "AccessDeviceOsVersion",
+      "AuthDeviceCountry"
+    ],
+    "splitHints": []
+  },
+  "EmailAttachmentInfo": {
+    "description": "Email Security - Mined from 21 community rules",
+    "highValueFields": [
+      "FileName",
+      "NetworkMessageId",
+      "FileType",
+      "SenderFromAddress",
+      "RecipientEmailAddress",
+      "ThreatTypes",
+      "SHA256",
+      "SenderDisplayName",
+      "DetectionMethods",
+      "SenderObjectId",
+      "ThreatNames",
+      "ReportId",
+      "RecipientObjectId"
+    ],
+    "splitHints": []
+  },
+  "EmailEvents": {
+    "description": "Email Security - Mined from 293 community rules",
+    "highValueFields": [
+      "EmailDirection",
+      "ThreatTypes",
+      "NetworkMessageId",
+      "DetectionMethods",
+      "SenderFromAddress",
+      "DeliveryAction",
+      "RecipientEmailAddress",
+      "TimeGenerated",
+      "DeliveryLocation",
+      "Subject",
+      "SenderFromDomain",
+      "OrgLevelAction",
+      "UserLevelAction",
+      "OrgLevelPolicy",
+      "SenderMailFromAddress",
+      "LatestDeliveryLocation"
+    ],
+    "splitHints": []
+  },
+  "EmailPostDeliveryEvents": {
+    "description": "Email Security - Mined from 19 community rules",
+    "highValueFields": [
+      "ActionType",
+      "ActionResult",
+      "ThreatTypes",
+      "EmailDirection",
+      "NetworkMessageId",
+      "TimeGenerated",
+      "Action",
+      "DeliveryLocation",
+      "InternetMessageId",
+      "ActionTrigger"
+    ],
+    "splitHints": []
+  },
+  "EmailUrlInfo": {
+    "description": "Email Security - Mined from 39 community rules",
+    "highValueFields": [
+      "NetworkMessageId",
+      "Url",
+      "UrlLocation",
+      "UrlDomain",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "Entities_Data_CL": {
+    "description": "Mined from 4 community rules",
+    "highValueFields": [
+      "Tags"
+    ],
+    "splitHints": []
+  },
+  "EntraIdSignInEvents": {
+    "description": "Identity & Access - Mined from 9 public rules, fields verified against the Defender XDR schema reference",
+    "highValueFields": [
+      "AccountObjectId",
+      "RiskLevelDuringSignIn",
+      "SessionId",
+      "Timestamp",
+      "AccountDisplayName",
+      "ApplicationId",
+      "AccountUpn",
+      "ErrorCode",
+      "IPAddress",
+      "ReportId",
+      "Application",
+      "DeviceName",
+      "RequestId",
+      "City",
+      "ClientAppUsed",
+      "Country"
+    ],
+    "splitHints": []
+  },
+  "Event": {
+    "description": "Endpoint Telemetry - Mined from 33 community rules",
+    "highValueFields": [
+      "EventID",
+      "Computer",
+      "EventLog",
+      "EventData",
+      "TimeGenerated",
+      "RenderedDescription",
+      "UserName",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "FileMaliciousContentInfo": {
+    "description": "Data Security - Mined from 18 public rules",
+    "highValueFields": [
+      "ThreatTypes",
+      "Workload",
+      "FileOwnerUpn",
+      "SHA256",
+      "ThreatNames"
+    ],
+    "splitHints": []
+  },
+  "FinanceOperationsActivity_CL": {
+    "description": "Cloud Control Plane - Mined from 4 community rules",
+    "highValueFields": [
+      "FinOpsAppId",
+      "TableName",
+      "LogType",
+      "Username",
+      "OldAccountNum",
+      "TimeGenerated",
+      "CurrentAccountNum",
+      "AccountNum",
+      "LogCreatedDateTime",
+      "AccountId",
+      "StartTime",
+      "TargetAppName",
+      "TotalEvents",
+      "PreviousUserId",
+      "UPNSuffix",
+      "AliasUpdated",
+      "BankUpdated",
+      "LogCreatedBy",
+      "PreviousAlias",
+      "UpdatedTime",
+      "CurrentAlias",
+      "AccountName",
+      "User",
+      "EndTime",
+      "NetworkAlias"
+    ],
+    "splitHints": []
+  },
+  "FireworkV2_CL": {
+    "description": "Mined from 8 community rules",
+    "highValueFields": [
+      "RiskScore"
+    ],
+    "splitHints": []
+  },
+  "GCPAuditLogs": {
+    "description": "Cloud Control Plane - Mined from 14 community rules",
+    "highValueFields": [
+      "ServiceName",
+      "MethodName",
+      "GCPResourceType",
+      "Severity",
+      "PrincipalEmail",
+      "TimeGenerated",
+      "ProjectId",
+      "LogName",
+      "GCPResourceName"
+    ],
+    "splitHints": []
+  },
+  "GitHubAudit": {
+    "description": "Mined from 6 community rules",
+    "highValueFields": [
+      "Action",
+      "Actor",
+      "TimeGenerated",
+      "Country",
+      "OperationType",
+      "NetworkSourceIP",
+      "Description",
+      "LatestIndicatorTime",
+      "ActivityGroupNames",
+      "IPaddress",
+      "GitHubAudit_TimeGenerated",
+      "Repository",
+      "Visibility",
+      "PreviousPermission",
+      "ThreatType",
+      "Url",
+      "EmailSourceIpAddress",
+      "Id",
+      "ExpirationDateTime",
+      "Confidence",
+      "ValidUntil",
+      "secondEventTime",
+      "NetworkIP"
+    ],
+    "splitHints": []
+  },
+  "GitHubRepo": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "Action",
+      "TimeGenerated",
+      "Actor1",
+      "Description",
+      "Actor",
+      "Repository",
+      "Organization",
+      "Organization1",
+      "Reason",
+      "DismmisedAt",
+      "PublishedAt",
+      "vulnerableManifestFilename",
+      "Summary",
+      "Link",
+      "Severity"
+    ],
+    "splitHints": []
+  },
+  "GoogleCloudSCC": {
+    "description": "Security Alerts - Mined from 10 community rules",
+    "highValueFields": [
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "Heartbeat": {
+    "description": "Infrastructure Diagnostics - Mined from 3 community rules",
+    "highValueFields": [
+      "Computer",
+      "OSType",
+      "Category",
+      "TimeGenerated",
+      "OSName",
+      "Version",
+      "ResourceId",
+      "ComputerIP",
+      "ComputerEnvironment",
+      "RemoteIPCountry",
+      "Type",
+      "Solutions",
+      "ResourceGroup",
+      "SubscriptionId"
+    ],
+    "splitHints": []
+  },
+  "IdentityDirectoryEvents": {
+    "description": "Identity & Access - Mined from 7 community rules",
+    "highValueFields": [
+      "ActionType",
+      "AdditionalFields",
+      "Application",
+      "TargetDeviceName",
+      "ReportId",
+      "TimeGenerated",
+      "TargetAccountUpn",
+      "AccountName"
+    ],
+    "splitHints": []
+  },
+  "IdentityInfo": {
+    "description": "Identity & Access - Mined from 36 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "AssignedRoles",
+      "AccountUPN",
+      "GroupMembership",
+      "IsAccountEnabled",
+      "UserType",
+      "Tags",
+      "JobTitle",
+      "InvestigationPriority",
+      "AccountName"
+    ],
+    "splitHints": []
+  },
+  "IdentityLogonEvents": {
+    "description": "Identity & Access - Mined from 8 community rules",
+    "highValueFields": [
+      "ActionType",
+      "AccountSid",
+      "DeviceName",
+      "AccountUpn",
+      "Protocol",
+      "LogonType",
+      "AccountName",
+      "AccountDomain",
+      "Application"
+    ],
+    "splitHints": []
+  },
+  "IdentityQueryEvents": {
+    "description": "Identity & Access - Mined from 6 community rules",
+    "highValueFields": [
+      "ActionType",
+      "DeviceName"
+    ],
+    "splitHints": []
+  },
+  "Illumio_Auditable_Events_CL": {
+    "description": "Network Security - Mined from 6 community rules",
+    "highValueFields": [
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "LAQueryLogs": {
+    "description": "Platform Health - Mined from 12 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "AADEmail",
+      "RequestClientApp",
+      "RequestTarget",
+      "QueryText",
+      "ResponseCode",
+      "ResponseRowCount",
+      "AADClientId",
+      "ResponseDurationMs",
+      "CorrelationId"
+    ],
+    "splitHints": []
+  },
+  "LastPassNativePoller_CL": {
+    "description": "Identity & Access - Mined from 8 community rules",
+    "highValueFields": [
+      "Action_s",
+      "IP_Address_s",
+      "Username_s",
+      "bintodatetimeTime_s",
+      "Data_s",
+      "ResultType",
+      "AppDisplayName",
+      "ThreatType",
+      "NetworkSourceIP",
+      "EmailSourceIpAddress",
+      "ExpirationDateTime",
+      "Description",
+      "ActivityGroupNames",
+      "TimeGenerated",
+      "Active",
+      "ConfidenceScore",
+      "LatestIndicatorTime",
+      "LastPass_TimeGenerated",
+      "NetworkIP",
+      "Url"
+    ],
+    "splitHints": []
+  },
+  "MailGuard365_Threats_CL": {
+    "description": "Email Security - Mined from 3 community rules",
+    "highValueFields": [
+      "Category",
+      "Score_d"
+    ],
+    "splitHints": []
+  },
+  "MessageEvents": {
+    "description": "Mined from 49 community rules",
+    "highValueFields": [
+      "IsExternalThread",
+      "IsOwnedThread",
+      "ThreatTypes",
+      "SenderEmailAddress",
+      "TeamsMessageId",
+      "SenderDisplayName",
+      "RecipientDetails",
+      "ThreadType",
+      "DetectionMethods",
+      "ReportId",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "MessagePostDeliveryEvents": {
+    "description": "Mined from 14 community rules",
+    "highValueFields": [
+      "ActionType",
+      "TeamsMessageId"
+    ],
+    "splitHints": []
+  },
+  "MessageUrlInfo": {
+    "description": "Mined from 19 community rules",
+    "highValueFields": [
+      "TeamsMessageId",
+      "Url",
+      "UrlDomain",
+      "ReportId",
+      "TimeGenerated",
+      "ThreatTypes"
+    ],
+    "splitHints": []
+  },
+  "MimecastSIEM_CL": {
+    "description": "Email Security - Mined from 7 community rules",
+    "highValueFields": [
+      "mimecastEventId_s"
+    ],
+    "splitHints": []
+  },
+  "MorphisecAlerts_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "threatMessageArrivalTime",
+      "AlertCount",
+      "attackSeverity",
+      "DeviceCount"
+    ],
+    "splitHints": []
+  },
+  "NetskopeAlertEvents_CL": {
+    "description": "Security Alerts - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "Actions",
+      "Activities",
+      "Hostname",
+      "LastSeen",
+      "TimeGenerated",
+      "User",
+      "Userip",
+      "AlertType",
+      "Applications",
+      "FirstSeen",
+      "Action",
+      "Alert",
+      "AlertCount",
+      "AlertName",
+      "App",
+      "Apps",
+      "Categories",
+      "CCLs",
+      "DeviceClassification",
+      "DistinctApps",
+      "DistinctIncidents",
+      "DlpIncidentId",
+      "DlpProfile",
+      "EventCount",
+      "Files"
+    ],
+    "splitHints": []
+  },
+  "NetskopeWebTransactions_CL": {
+    "description": "Mined from 10 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "CsUsername",
+      "XCCountry",
+      "XCDevice",
+      "XCsApp",
+      "CsBytes",
+      "XCsAppActivity",
+      "XRsFileSize",
+      "XCsAppCategory",
+      "ScBytes",
+      "XCsAppCcl",
+      "TotalMB",
+      "XCsAppCci",
+      "TotalUploadMB",
+      "XCsAppTags",
+      "TotalBytes",
+      "RiskIndicators",
+      "UniqueDstIPs",
+      "XPolicyName",
+      "AlertSeverity",
+      "Direction",
+      "IsUnmanagedDevice",
+      "DataFlowSummary"
+    ],
+    "splitHints": []
+  },
+  "NetworkAccessTraffic": {
+    "description": "Network Flow - Mined from 7 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "SourceIp",
+      "TrafficType",
+      "Description",
+      "Action",
+      "DestinationFqdn",
+      "DestinationIp",
+      "DestinationPort",
+      "DeviceOperatingSystem",
+      "DestinationUrl"
+    ],
+    "splitHints": []
+  },
+  "NetworkCustomAnalytics_protocol_CL": {
+    "description": "Mined from 5 community rules",
+    "highValueFields": [
+      "DvcAction",
+      "DstAppName",
+      "TimeGenerated",
+      "NetworkDirection",
+      "NetworkCustomAnalyticsExists",
+      "NetworkProtocol",
+      "NetworkSummary_Protocol_Exists",
+      "DstPortNumber",
+      "EventTime",
+      "EventTime_t",
+      "Direction",
+      "Action",
+      "ThresholdType",
+      "Threshold",
+      "Tactic",
+      "Ports",
+      "Description",
+      "Name",
+      "App",
+      "Severity",
+      "Protocol",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "NetworkSummary_Protocol_CL": {
+    "description": "Mined from 5 community rules",
+    "highValueFields": [
+      "DvcAction",
+      "DstAppName",
+      "TimeGenerated",
+      "NetworkDirection",
+      "NetworkCustomAnalyticsExists",
+      "NetworkProtocol",
+      "NetworkSummary_Protocol_Exists",
+      "DstPortNumber",
+      "EventTime",
+      "EventTime_t",
+      "Direction",
+      "Action",
+      "ThresholdType",
+      "Threshold",
+      "Tactic",
+      "Ports",
+      "Description",
+      "Name",
+      "App",
+      "Severity",
+      "Protocol",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "OfficeActivity": {
+    "description": "Office 365 unified audit log - Exchange, SharePoint, OneDrive, Teams, Power Platform activity",
+    "highValueFields": [
+      "ClientIP",
+      "ExternalAccess",
+      "ItemName",
+      "OfficeObjectId",
+      "OfficeWorkload",
+      "Operation",
+      "OrganizationName",
+      "Parameters",
+      "RecordType",
+      "ResultStatus",
+      "SourceFileName",
+      "SourceRelativeUrl",
+      "TimeGenerated",
+      "UserAgent",
+      "UserId",
+      "UserType"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep file sharing, permission changes, mailbox delegation, and external access events in Analytics",
+        "kql": "(Operation has \"SharingSet\" or Operation has \"AnonymousLinkCreated\" or Operation has \"SharingInvitationCreated\" or Operation has \"AddedToSecureLink\" or Operation has \"MemberAdded\" or Operation has \"MemberRemoved\" or Operation has \"Add-MailboxPermission\" or Operation has \"Set-Mailbox\" or Operation has \"New-InboxRule\" or Operation has \"Set-InboxRule\" or Operation has \"UpdateInboxRules\" or Operation has \"FileDownloaded\" or Operation has \"FileSyncDownloadedFull\" or ExternalAccess =~ \"true\")"
+      }
+    ]
+  },
+  "OnePasswordEventLogs_CL": {
+    "description": "Identity & Access - Mined from 18 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "SearchKey",
+      "userUuid",
+      "SrcIpAddr",
+      "TargetUsername",
+      "creationActivityFound",
+      "vaultUuid"
+    ],
+    "splitHints": []
+  },
+  "Pathlock_TDnR_CL": {
+    "description": "SAP Security - Mined from 77 public rules, fields not schema-verified",
+    "highValueFields": [
+      "AffectedUser",
+      "Area",
+      "Bname",
+      "CentralTs",
+      "DataSource",
+      "DestIp",
+      "Eventid",
+      "Hostname",
+      "Instance",
+      "LogLine",
+      "MessageV1",
+      "MessageV2",
+      "MessageV3",
+      "MessageV4",
+      "MsgId",
+      "MsgNo",
+      "MsgType",
+      "Report",
+      "SrcIp",
+      "Subid",
+      "Sysid",
+      "Tcode",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "PowerPlatformAdminActivity": {
+    "description": "Cloud Control Plane - Mined from 8 community rules",
+    "highValueFields": [
+      "EventOriginalType",
+      "TimeGenerated",
+      "Properties",
+      "ActorName",
+      "EnvironmentId",
+      "PropertyCollection",
+      "SourceSystem"
+    ],
+    "splitHints": []
+  },
+  "prancer_CL": {
+    "description": "Posture Management - Mined from 11 public rules, fields not schema-verified",
+    "highValueFields": [
+      "deviceProduct_s",
+      "Collection",
+      "Company",
+      "Config_ID",
+      "CWE_ID",
+      "data_data_resourceID_s",
+      "Description",
+      "Evidence",
+      "MITRE",
+      "Name",
+      "Other_Data",
+      "Request_Body",
+      "Request_Header",
+      "Resource",
+      "Response_Body",
+      "Response_Header",
+      "Severity",
+      "Solution",
+      "URL",
+      "WASC_ID"
+    ],
+    "splitHints": []
+  },
+  "RedSiftEmailForensics_CL": {
+    "description": "Email Security - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "CorrelationUid",
+      "DstHostname",
+      "EmailFrom",
+      "EmailMessageUid",
+      "EmailReturnPath",
+      "EmailSubject",
+      "Message",
+      "Severity",
+      "SrcIp",
+      "TimeGenerated",
+      "UrlCount",
+      "UrlList",
+      "EmailUrls",
+      "NewDomainCount",
+      "NewUrlDomainList",
+      "NewUrlList",
+      "RepresentativeUrlDomain",
+      "UrlDomain",
+      "UrlString"
+    ],
+    "splitHints": []
+  },
+  "SailPointIDN_Events_CL": {
+    "description": "Identity & Access - Mined from 5 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "technicalName_s"
+    ],
+    "splitHints": []
+  },
+  "SailPointISC_Events_CL": {
+    "description": "Identity & Access - Mined from 5 public rules, fields not schema-verified",
+    "highValueFields": [
+      "Status",
+      "TimeGenerated",
+      "Created",
+      "EventType",
+      "TechnicalName",
+      "ActorName",
+      "Operation",
+      "TargetName"
+    ],
+    "splitHints": []
+  },
+  "Samsung_Knox_System_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "Name",
+      "MitreTtp"
+    ],
+    "splitHints": []
+  },
+  "SAPBTPAuditLog_CL": {
+    "description": "SAP Security - Mined from 15 community rules",
+    "highValueFields": [
+      "AccountName",
+      "MessageText",
+      "Category",
+      "objectType",
+      "parsedData",
+      "normalizedAction",
+      "UserName",
+      "Tenant",
+      "SpaceId",
+      "Message",
+      "Attributes",
+      "impactedUser",
+      "EventCategory",
+      "TimeGenerated",
+      "NewAttributes",
+      "changedAttribute",
+      "UpdatedOn",
+      "TimeSinceLastLog",
+      "RoleCollection",
+      "ClusterID"
+    ],
+    "splitHints": []
+  },
+  "SAPETDAlerts_CL": {
+    "description": "SAP Security - Mined from 3 community rules",
+    "highValueFields": [
+      "NormalizedTriggeringEvents",
+      "AlertId",
+      "TimeGenerated",
+      "PatternName",
+      "Threshold",
+      "Score",
+      "sapOriginalEvent",
+      "Id_",
+      "GeoLocation",
+      "AlertName",
+      "Network",
+      "SystemId",
+      "PatternDescription",
+      "Status"
+    ],
+    "splitHints": []
+  },
+  "SAPLogServ_CL": {
+    "description": "SAP Security - Mined from 4 community rules",
+    "highValueFields": [
+      "AlertRuleUniqueName",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "SecurityAlert": {
+    "description": "Security Alerts - Mined from 79 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "ProviderName",
+      "AlertName",
+      "Entities",
+      "ProductName",
+      "AlertSeverity",
+      "Description",
+      "Tactics",
+      "ExtendedProperties",
+      "AlertLink",
+      "RemediationSteps",
+      "VendorOriginalId",
+      "Techniques",
+      "ProductComponentName",
+      "CompromisedEntity"
+    ],
+    "splitHints": []
+  },
+  "SecurityEvent": {
+    "description": "Windows Security Event Log - logon, process creation, service install, account management, policy changes",
+    "highValueFields": [
+      "Account",
+      "Activity",
+      "AuthenticationPackageName",
+      "CommandLine",
+      "Computer",
+      "EventID",
+      "IpAddress",
+      "LogonProcessName",
+      "LogonType",
+      "NewProcessName",
+      "ParentProcessName",
+      "PrivilegeList",
+      "Process",
+      "ServiceFileName",
+      "ServiceName",
+      "Status",
+      "SubjectDomainName",
+      "SubjectUserName",
+      "SubStatus",
+      "TargetDomainName",
+      "TargetUserName",
+      "TimeGenerated",
+      "WorkstationName"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep security-critical EventIDs in Analytics: logon (4624/4625/4648), process (4688), service install (7045), account changes (4720-4738), privilege (4672), Kerberoasting (4769), audit log cleared (1102)",
+        "kql": "tolong(EventID) in (1102, 4624, 4625, 4634, 4648, 4657, 4663, 4672, 4688, 4697, 4698, 4699, 4700, 4701, 4702, 4720, 4722, 4723, 4724, 4725, 4726, 4728, 4732, 4733, 4738, 4740, 4756, 4767, 4769, 4771, 4776, 5136, 5140, 5145, 7034, 7040, 7045)"
+      }
+    ]
+  },
+  "SecurityIncident": {
+    "description": "Security Alerts - Mined from 4 public rules",
+    "highValueFields": [
+      "Classification",
+      "IncidentName",
+      "IncidentNumber",
+      "Labels",
+      "Severity",
+      "Status",
+      "TimeGenerated",
+      "IncidentUrl",
+      "LastModifiedTime",
+      "Title"
+    ],
+    "splitHints": []
+  },
+  "SecurityRecommendation": {
+    "description": "Posture Management - Mined from 9 community rules",
+    "highValueFields": [
+      "AssessedResourceId",
+      "RecommendationState",
+      "RecommendationDisplayName",
+      "RecommendationName"
+    ],
+    "splitHints": []
+  },
+  "SecurityRegulatoryCompliance": {
+    "description": "Posture Management - Mined from 3 public rules",
+    "highValueFields": [
+      "AssessedResourceId",
+      "ComplianceControl",
+      "ComplianceStandard",
+      "RecommendationName",
+      "State"
+    ],
+    "splitHints": []
+  },
+  "SenservaPro_CL": {
+    "description": "Mined from 30 community rules",
+    "highValueFields": [
+      "ControlName_s",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "SigninLogs": {
+    "description": "Azure AD interactive sign-in logs - authentication events, MFA, conditional access, risk detection",
+    "highValueFields": [
+      "TimeGenerated",
+      "UserPrincipalName",
+      "UserDisplayName",
+      "IPAddress",
+      "Location",
+      "ResultType",
+      "ResultDescription",
+      "AppDisplayName",
+      "AppId",
+      "ClientAppUsed",
+      "DeviceDetail",
+      "ConditionalAccessStatus",
+      "RiskLevelDuringSignIn",
+      "RiskLevelAggregated",
+      "RiskState",
+      "RiskDetail",
+      "MfaDetail",
+      "AuthenticationRequirement",
+      "ResourceDisplayName",
+      "ResourceId",
+      "UserAgent",
+      "CorrelationId",
+      "OriginalRequestId",
+      "HomeTenantId",
+      "ResourceTenantId"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep failed sign-ins, risky sign-ins, MFA events, and all emergency access account sign-ins in Analytics. Replace the placeholders with the object IDs of your emergency access accounts.",
+        "kql": "(ResultType != \"0\" or RiskLevelDuringSignIn != \"none\" or ConditionalAccessStatus == \"failure\" or AuthenticationRequirement == \"multiFactorAuthentication\" or UserId in (\"<emergency-account-object-id-1>\", \"<emergency-account-object-id-2>\"))"
+      }
+    ]
+  },
+  "SOCPrimeAuditLogs_CL": {
+    "description": "Platform Health - Mined from 3 community rules",
+    "highValueFields": [
+      "SourceIp",
+      "UserName",
+      "EventName",
+      "UserEmail",
+      "Uri",
+      "TimeGenerated",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "SOCRadar_Alarms_CL": {
+    "description": "Security Alerts - Mined from 5 public rules, fields not schema-verified",
+    "highValueFields": [
+      "AlarmMainType",
+      "TimeGenerated",
+      "Severity",
+      "AlarmId",
+      "AlarmSubType",
+      "Status",
+      "Title",
+      "AccountName",
+      "AlarmUrl",
+      "RecentCount"
+    ],
+    "splitHints": []
+  },
+  "Speculus_Indicators_CL": {
+    "description": "Threat Intelligence - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "Attribution",
+      "IndicatorDescription",
+      "IndicatorValue",
+      "Labels",
+      "RiskScore",
+      "SpeculusActivity",
+      "TimeGenerated",
+      "AppDisplayName",
+      "DestinationIP",
+      "DeviceProduct",
+      "DeviceVendor",
+      "IPAddress",
+      "LastReceived",
+      "MatchIP",
+      "ResultDescription",
+      "ResultType",
+      "SourceIP",
+      "UserDisplayName",
+      "UserPrincipalName"
+    ],
+    "splitHints": []
+  },
+  "SpyCloudBreachWatchlistV2_CL": {
+    "description": "Threat Intelligence - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "AccountEmail",
+      "AccountName",
+      "AccountUpn",
+      "DocumentId",
+      "Email",
+      "IPAddress",
+      "Severity",
+      "SourceId",
+      "SpyCloudPublishDate",
+      "TimeGenerated",
+      "HostName",
+      "InfectedMachineId",
+      "InfectedTime",
+      "TargetDomain",
+      "UserOS",
+      "AccountType",
+      "IPAddresses",
+      "PasswordPlaintext",
+      "PasswordType",
+      "TargetUrl"
+    ],
+    "splitHints": []
+  },
+  "SQLEvent": {
+    "description": "Mined from 9 community rules",
+    "highValueFields": [
+      "UPNSuffix",
+      "CurrentUser",
+      "NTDomain",
+      "Name",
+      "ClientIP",
+      "TimeGenerated",
+      "Computer",
+      "Action",
+      "Statement",
+      "ObjectName",
+      "TargetUser",
+      "DatabaseName",
+      "LogonResult",
+      "EndTime",
+      "StartTime",
+      "TotalFailedLogons",
+      "Reason",
+      "SQL"
+    ],
+    "splitHints": []
+  },
+  "StealthTalkAnomalousAuth_CL": {
+    "description": "Identity & Access - Mined from 7 public rules, fields not schema-verified",
+    "highValueFields": [
+      "EventType",
+      "TimeGenerated",
+      "UserId",
+      "AlertDetails",
+      "AlertName",
+      "DeviceId",
+      "IpAddress",
+      "LoginCountry",
+      "AppVersion",
+      "AppVersions",
+      "FirstSeen",
+      "LastSeen",
+      "LoginCity",
+      "PassedAttempts",
+      "RawEventId",
+      "AssignedCity",
+      "AssignedCountry",
+      "AttemptCount",
+      "Attempts",
+      "BF_Time",
+      "BlockingMinutes",
+      "BruteForceAt",
+      "CityMismatch",
+      "CountryMismatch",
+      "DeviationMinutes"
+    ],
+    "splitHints": []
+  },
+  "StorageBlobLogs": {
+    "description": "Storage Access - Mined from 3 community rules",
+    "highValueFields": [
+      "AccountName",
+      "UserAgentHeader",
+      "TimeGenerated",
+      "OperationName",
+      "AuthenticationType",
+      "RequestBodySize",
+      "CallerIpAddress",
+      "CorrelationId",
+      "StatusText"
+    ],
+    "splitHints": []
+  },
+  "StorageFileLogs": {
+    "description": "Storage Access - Mined from 8 community rules",
+    "highValueFields": [
+      "OperationName",
+      "StatusText",
+      "AccountName",
+      "CallerIpAddress",
+      "ResponseMd5",
+      "RequestBodySize",
+      "Uri",
+      "CorrelationId",
+      "TimeGenerated"
+    ],
+    "splitHints": []
+  },
+  "StratoSecure_Findings_CL": {
+    "description": "Posture Management - Mined from 5 public rules, fields not schema-verified",
+    "highValueFields": [
+      "ApplicationId",
+      "FixStatus",
+      "RuleIds",
+      "Severity",
+      "StraTenantId",
+      "TimeGenerated",
+      "FindingCount",
+      "AppName",
+      "FailedAttempts",
+      "Owner",
+      "Repos",
+      "ResultType",
+      "WL_ApplicationId",
+      "WL_AppName",
+      "WL_Owner",
+      "AgeInDays",
+      "ApiId",
+      "AppDisplayName",
+      "AppId",
+      "ConditionalAccessStatus",
+      "CweId",
+      "DistinctCallers",
+      "DistinctIPs",
+      "DistinctUsers",
+      "ErrorCount"
+    ],
+    "splitHints": []
+  },
+  "Syslog": {
+    "description": "Linux syslog - system events, authentication, daemon logs, cron, kernel messages",
+    "highValueFields": [
+      "Computer",
+      "Facility",
+      "HostIP",
+      "ProcessID",
+      "ProcessName",
+      "SeverityLevel",
+      "SyslogMessage",
+      "TimeGenerated",
+      "Type"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep auth, authpriv (login events), kern (kernel), and high-severity messages in Analytics",
+        "kql": "Facility in (\"auth\", \"authpriv\", \"kern\") or SeverityLevel in (\"emerg\", \"alert\", \"crit\", \"err\")"
+      }
+    ]
+  },
+  "Tailscale_Audit_CL": {
+    "description": "Network Security - Mined from 16 public rules, fields not schema-verified",
+    "highValueFields": [
+      "Action",
+      "ActorLogin",
+      "TimeGenerated",
+      "Origin",
+      "New",
+      "Old",
+      "Target",
+      "Provider",
+      "TargetId",
+      "TargetName",
+      "TargetType",
+      "ActionDetails",
+      "ActorType",
+      "Added",
+      "AddedDomains",
+      "Change",
+      "DayOfWeek",
+      "Domain",
+      "EditCount",
+      "Ephemeral",
+      "EventType",
+      "FirstEvent",
+      "FirstSeen",
+      "HourOfDay",
+      "KeyDescription"
+    ],
+    "splitHints": []
+  },
+  "Tailscale_Devices_CL": {
+    "description": "Configuration Management - Mined from 12 public rules, fields not schema-verified",
+    "highValueFields": [
+      "DeviceId",
+      "DeviceName",
+      "Hostname",
+      "LastSeen",
+      "User",
+      "Os",
+      "ClientVersion",
+      "TimeGenerated",
+      "Tags",
+      "Created",
+      "AdvertisedRoutes",
+      "Authorized",
+      "Distro",
+      "IsExternal",
+      "SshEnabled",
+      "ConnectedToControl",
+      "DaysSinceSeen",
+      "DaysToExpiry",
+      "DeviceCount",
+      "Devices",
+      "EnabledRoutes",
+      "Expires",
+      "FirstFlow",
+      "Flows",
+      "HasNewDevice"
+    ],
+    "splitHints": []
+  },
+  "Tailscale_Network_CL": {
+    "description": "Network Flow - Mined from 15 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "SrcUser",
+      "SrcNodeName",
+      "Src",
+      "Dst",
+      "NodeId",
+      "Proto",
+      "SrcOs",
+      "SrcTags",
+      "DstNodeName",
+      "FirstFlow",
+      "Flows",
+      "LastFlow",
+      "TotalFlows",
+      "DstTags",
+      "DstUser",
+      "TotalBytes",
+      "BeaconPercent",
+      "DeltaSec",
+      "DistinctSrcDevices",
+      "FirstSeen",
+      "RelayedFlows",
+      "RelayedPct",
+      "BaselineHourlyMB",
+      "Created"
+    ],
+    "splitHints": []
+  },
+  "TheomAlerts_CL": {
+    "description": "Mined from 20 community rules",
+    "highValueFields": [
+      "customProps_RuleId_s"
+    ],
+    "splitHints": []
+  },
+  "ThreatIntelIndicators": {
+    "description": "Threat Intelligence - Mined from 62 community rules",
+    "highValueFields": [
+      "ValidUntil",
+      "Id",
+      "TimeGenerated",
+      "ObservableValue",
+      "IsActive",
+      "ObservableKey",
+      "SourceSystem",
+      "Confidence"
+    ],
+    "splitHints": []
+  },
+  "ThreatIntelligenceIndicator": {
+    "description": "Threat Intelligence - Mined from 61 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "Active",
+      "ExpirationDateTime",
+      "IndicatorId",
+      "ConfidenceScore",
+      "ThreatType",
+      "Description",
+      "ActivityGroupNames",
+      "Url",
+      "EmailSourceIpAddress",
+      "NetworkIP",
+      "NetworkSourceIP",
+      "NetworkDestinationIP",
+      "DomainName",
+      "SourceSystem",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "Unifi_SiteManager_Devices_CL": {
+    "description": "Configuration Management - Mined from 10 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "Id",
+      "Model",
+      "HostName",
+      "ProductLine",
+      "Status",
+      "Activity",
+      "DeviceId",
+      "DeviceName",
+      "FirmwareStatus",
+      "IPAddress",
+      "AdoptionTime",
+      "AffectedProductLines",
+      "Devices",
+      "FirmwareVersion",
+      "MACAddress",
+      "UpdateAvailable",
+      "AdoptedAt",
+      "AdoptedDow",
+      "AdoptedHour",
+      "AdoptionDateTime",
+      "AffectedModels",
+      "availableMajor",
+      "availableMinor",
+      "AvailableVersion"
+    ],
+    "splitHints": []
+  },
+  "Unifi_SiteManager_Hosts_CL": {
+    "description": "Configuration Management - Mined from 4 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "Id",
+      "Activity",
+      "ConnectionChange",
+      "ConnectionChangeTime",
+      "currentState",
+      "Date",
+      "HostId",
+      "HostName",
+      "HostType",
+      "HostTypeDisplay",
+      "IPAddress",
+      "IsBlocked",
+      "IsOwner",
+      "LastConnectionStateChange",
+      "LastReceived",
+      "MemberCount",
+      "MinutesSinceData",
+      "prevChange",
+      "PreviousChangeTime",
+      "prevState",
+      "SiteName",
+      "Status",
+      "TableDisplay",
+      "TableName"
+    ],
+    "splitHints": []
+  },
+  "Unifi_SiteManager_ISPMetrics_CL": {
+    "description": "Infrastructure Diagnostics - Mined from 6 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "SiteId",
+      "ISPAsn",
+      "ISPName",
+      "metricTime",
+      "EventCount",
+      "FirstSeen",
+      "LastSeen",
+      "AvgLatencyMs",
+      "AvgUptimePct",
+      "TotalDowntimeSeconds",
+      "avgLatency",
+      "AvgUptime",
+      "DowntimeMinutes",
+      "LastReceived",
+      "maxLatency",
+      "MaxLatencyMs",
+      "MeasurementCount",
+      "MinUptimePct",
+      "MinutesSinceData",
+      "packetLoss",
+      "siteIdStr",
+      "SLATargetPct",
+      "Status",
+      "TableDisplay"
+    ],
+    "splitHints": []
+  },
+  "Unifi_SiteManager_Sites_CL": {
+    "description": "Configuration Management - Mined from 13 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "SiteId",
+      "SiteName",
+      "Activity",
+      "siteId_s",
+      "CurrentMaxCount",
+      "Delta",
+      "HostName",
+      "IssueIndex",
+      "PrevMaxCount",
+      "AvailabilityPct",
+      "CriticalCount",
+      "CurrentIp",
+      "CurrentRules",
+      "DropPct",
+      "InspectionState",
+      "IpsMode",
+      "IssueCount",
+      "LastReceived",
+      "MaxCount",
+      "MinPending",
+      "MinutesSinceData",
+      "NewCriticals",
+      "ObservedIps",
+      "OfflineDevices"
+    ],
+    "splitHints": []
+  },
+  "UniqkeyEvents_CL": {
+    "description": "Identity & Access - Mined from 9 public rules, fields not schema-verified",
+    "highValueFields": [
+      "ActorEmail",
+      "Category",
+      "SrcIpAddr",
+      "TimeGenerated",
+      "Action",
+      "ActorType",
+      "TargetType",
+      "ActionId",
+      "ClientSystem",
+      "TargetName",
+      "ActorId",
+      "AccessCount",
+      "CreationAction",
+      "CreationTime",
+      "DistinctTargets",
+      "EndTime",
+      "ExportAction",
+      "ExportedTargetName",
+      "ExportedTargetType",
+      "ExportTime",
+      "NewEmployeeId",
+      "NewEmployeeName",
+      "RemovalAction",
+      "RemovalActor",
+      "RemovalTime"
+    ],
+    "splitHints": []
+  },
+  "UrlClickEvents": {
+    "description": "Email Security - Mined from 51 community rules",
+    "highValueFields": [
+      "ThreatTypes",
+      "Url",
+      "AccountUpn",
+      "ActionType",
+      "Workload",
+      "IsClickedThrough",
+      "NetworkMessageId",
+      "ReportId",
+      "TimeGenerated",
+      "AppName"
+    ],
+    "splitHints": []
+  },
+  "Usage": {
+    "description": "Mined from 5 community rules",
+    "highValueFields": [
+      "DataType"
+    ],
+    "splitHints": []
+  },
+  "UtimacoESKMKmipServerLogs_CL": {
+    "description": "Data Security - Mined from 7 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "User",
+      "Operation",
+      "IP",
+      "Result",
+      "DayOfWeek",
+      "DeniedCount",
+      "DestroyCount",
+      "DistinctObjects",
+      "Event",
+      "EventCount",
+      "FailureCount",
+      "HourOfDay",
+      "ObjectType",
+      "Reason",
+      "RetrievalCount"
+    ],
+    "splitHints": []
+  },
+  "Vaikora_AgentSignals_CL": {
+    "description": "Cloud Security - Mined from 6 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "AgentId",
+      "Severity",
+      "ActionId",
+      "ActionType",
+      "AnomalyScore",
+      "Status",
+      "Alert",
+      "IsAnomaly",
+      "Suggestion",
+      "ViolationCount"
+    ],
+    "splitHints": []
+  },
+  "VaikoraO365_Quarantine_CL": {
+    "description": "Email Security - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TenantId",
+      "TimeGenerated",
+      "TenantId_s",
+      "ActionId",
+      "ActionId_d",
+      "ActionName",
+      "AvgHourlyCount",
+      "Confidence",
+      "Confidence_d",
+      "EmailId",
+      "HoursOffline",
+      "LastSeen",
+      "ModelVersion",
+      "RatioOverBaseline",
+      "Reasoning",
+      "RecentCount",
+      "RecipientAddress",
+      "RiskScore",
+      "SenderAddress",
+      "SenderDomain",
+      "SourceMailbox",
+      "SubCategory",
+      "Subject"
+    ],
+    "splitHints": []
+  },
+  "ValimailEnforceEvents_CL": {
+    "description": "Email Security - Mined from 8 public rules, fields not schema-verified",
+    "highValueFields": [
+      "EventCategory",
+      "User",
+      "IsHighValueEvent",
+      "AccountDomain",
+      "AccountName",
+      "EventSeverity",
+      "PerformedAt",
+      "Actions",
+      "Domains",
+      "ChangeCount",
+      "DomainCount",
+      "FirstSeen",
+      "LastSeen",
+      "Categories",
+      "ChangedBy",
+      "ChangeDetail",
+      "ChangesPerMin",
+      "Domain",
+      "EventCount",
+      "EventType",
+      "ExceedsThreshold",
+      "HighValueCount",
+      "IsHighValue",
+      "PolicyAction",
+      "Severity"
+    ],
+    "splitHints": []
+  },
+  "VeeamOneTriggeredAlarms_CL": {
+    "description": "Mined from 18 community rules",
+    "highValueFields": [
+      "PredefinedAlarmId"
+    ],
+    "splitHints": []
+  },
+  "VMConnection": {
+    "description": "Network Flow - Mined from 7 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "DestinationIP",
+      "SourceIP",
+      "RemoteIP",
+      "Computer",
+      "Description",
+      "ProcessName",
+      "DestinationPort",
+      "Protocol",
+      "Direction",
+      "Type",
+      "BytesSent"
+    ],
+    "splitHints": []
+  },
+  "VMware_VECO_EventLogs_CL": {
+    "description": "Mined from 8 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "cwsPolicyAction",
+      "idpsSignatureVersion",
+      "cwsPolicyName",
+      "configAction",
+      "cwsRuleType",
+      "Edge_Serial_Number",
+      "configChange",
+      "edgeModule",
+      "edgeSerialNumber",
+      "cwsRuleName",
+      "edgeProfile"
+    ],
+    "splitHints": []
+  },
+  "W3CIISLog": {
+    "description": "IIS web server access logs - HTTP requests, status codes, response times",
+    "highValueFields": [
+      "cIP",
+      "Computer",
+      "csMethod",
+      "csReferer",
+      "csUriQuery",
+      "csUriStem",
+      "csUserAgent",
+      "csUserName",
+      "scStatus",
+      "scSubStatus",
+      "scWin32Status",
+      "sIP",
+      "sPort",
+      "sSiteName",
+      "TimeGenerated",
+      "TimeTaken",
+      "Type"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep error responses (4xx/5xx) and suspicious request patterns in Analytics",
+        "kql": "(toint(scStatus) >= 400 or csUriStem has \".asp\" or csUriStem has \".php\" or csUriStem has \".jsp\" or csUriStem has \".cgi\" or csUriStem has \"cmd.exe\" or csUriStem has \"..\\\\\")"
+      }
+    ]
+  },
+  "WhisperASNReputation_CL": {
+    "description": "Threat Intelligence - Mined from 3 public rules, fields not schema-verified",
+    "highValueFields": [
+      "AsnName",
+      "TimeGenerated",
+      "CurrentLevel",
+      "CurrentScore",
+      "PeerCount",
+      "PrefixCount",
+      "PreviousScore",
+      "ScoreDelta",
+      "ASN",
+      "Country",
+      "currentAvgThreat",
+      "currentMaxThreat",
+      "currentTime",
+      "DnsDomain",
+      "domainAge",
+      "hasThreateningPrefixes",
+      "IPAddress",
+      "maxThreatScore",
+      "NewScore",
+      "OldScore",
+      "parsedAsn",
+      "parsedIp",
+      "previousLevel",
+      "previousTime",
+      "reputationLevel"
+    ],
+    "splitHints": []
+  },
+  "WhisperInfraContext_CL": {
+    "description": "Threat Intelligence - Mined from 8 public rules, fields not schema-verified",
+    "highValueFields": [
+      "TimeGenerated",
+      "threatLevel",
+      "threatScore",
+      "feedNames",
+      "isThreat",
+      "DnsDomain",
+      "domainAge",
+      "maxThreatScore",
+      "asnNames",
+      "avgThreatScore",
+      "cohostedCount",
+      "IPAddress",
+      "ipAddresses",
+      "isMalware",
+      "parsedIp",
+      "ASN",
+      "asnName",
+      "clusterIndicators",
+      "clusterKey",
+      "clusterType",
+      "DnsDomains",
+      "indicatorCount",
+      "indicatorType",
+      "isPhishing",
+      "malwareCoHostCount"
+    ],
+    "splitHints": []
+  },
+  "WhisperThreatIntel_CL": {
+    "description": "Threat Intelligence - Mined from 8 public rules, fields not schema-verified",
+    "highValueFields": [
+      "threatLevel",
+      "threatScore",
+      "TimeGenerated",
+      "feedNames",
+      "isThreat",
+      "asnNames",
+      "avgThreatScore",
+      "cohostedCount",
+      "DestinationIP",
+      "DeviceAction",
+      "DeviceProduct",
+      "DnsDomain",
+      "domainAge",
+      "ipAddresses",
+      "isMalware",
+      "lastSeen",
+      "maxThreatScore",
+      "SourceIP",
+      "Activity",
+      "ASN",
+      "clusterIndicators",
+      "clusterKey",
+      "clusterType",
+      "DestinationHostName",
+      "DeviceVendor"
+    ],
+    "splitHints": []
+  },
+  "WindowsEvent": {
+    "description": "Endpoint Telemetry - Mined from 22 community rules",
+    "highValueFields": [
+      "EventID",
+      "EventData",
+      "TimeGenerated",
+      "Computer",
+      "Type"
+    ],
+    "splitHints": []
+  },
+  "WindowsFirewall": {
+    "description": "Windows Firewall log events - allowed and blocked network connections",
+    "highValueFields": [
+      "TimeGenerated",
+      "Computer",
+      "FirewallAction",
+      "SourceIP",
+      "SourcePort",
+      "DestinationIP",
+      "DestinationPort",
+      "Protocol"
+    ],
+    "splitHints": [
+      {
+        "description": "Keep blocked connections in Analytics",
+        "kql": "FirewallAction == \"DROP\""
+      }
+    ]
+  },
+  "XbowAssets_CL": {
+    "description": "Mined from 4 community rules",
+    "highValueFields": [
+      "TimeGenerated",
+      "CreatedAt",
+      "StartUrl",
+      "AssetName",
+      "OrganizationId",
+      "AssetId",
+      "FindingId",
+      "State",
+      "FindingName",
+      "Summary",
+      "Severity",
+      "Recipe",
+      "Mitigations",
+      "Impact",
+      "AssetReachableMessage",
+      "UpdatedAt",
+      "Sku",
+      "Lifecycle",
+      "AssetReachableState"
+    ],
+    "splitHints": []
+  },
+  "XbowFindings_CL": {
+    "description": "Mined from 3 community rules",
+    "highValueFields": [
+      "FindingId",
+      "CreatedAt",
+      "StartUrl",
+      "OrganizationId",
+      "Recipe",
+      "AssetId",
+      "Severity",
+      "AssetName",
+      "Summary",
+      "TimeGenerated",
+      "FindingName",
+      "State",
+      "Mitigations",
+      "Impact"
+    ],
+    "splitHints": []
+  },
+  "ZeroFoxAlertPoller_CL": {
+    "description": "Mined from 4 community rules",
+    "highValueFields": [
+      "Severity"
+    ],
+    "splitHints": []
+  },
+  "ZoomLogs": {
+    "description": "Mined from 8 community rules",
+    "highValueFields": [
+      "Event",
+      "AccountName",
+      "TimeGenerated",
+      "User",
+      "AlertType",
+      "EventHost",
+      "EnforceLogin",
+      "SchedTimezone",
+      "NewDomains",
+      "RegisteringUser",
+      "OldE2ESetting",
+      "EnforceLoginDomain",
+      "MeetingName",
+      "NewE2ESetting",
+      "UserId",
+      "MeetingId",
+      "AlertKind",
+      "Message",
+      "EventStart",
+      "SettingChanged",
+      "JoinedTimeZone",
+      "dcount_ItemId",
+      "EventName",
+      "TimeZone"
+    ],
+    "splitHints": []
+  }
+}

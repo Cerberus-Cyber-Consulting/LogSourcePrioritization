@@ -1,0 +1,13 @@
+# The vendored Log Baseline is checked against the SHA-256 checksums in its manifest. Git must never
+# rewrite its bytes (no CRLF conversion on Windows checkouts): store and check out as-is.
+baseline/log-baseline/** -text
+
+# Development-only files: left out of the public repository's copy. tools/Export-PublicCopy.ps1 builds that
+# copy with `git archive`, which drops every path marked export-ignore; tools/Test-ReleaseReadiness.ps1 reads
+# this list as the dev-only paths and fails when a public file refers to one of them.
+/.claude export-ignore
+/CLAUDE.md export-ignore
+/README-KIT.md export-ignore
+/docs/plan export-ignore
+/tools/Export-PublicCopy.ps1 export-ignore
+/LogPriority.cmd export-ignore

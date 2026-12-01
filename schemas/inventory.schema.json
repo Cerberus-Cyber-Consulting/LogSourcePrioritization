@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/inventory.schema.json",
+  "title": "Facts from the tenant: tables, plans, retention and activity (written once per collect job; no baseline judgement)",
+  "type": "object",
+  "$defs": {
+    "dateTime": { "type": "string", "format": "date-time" },
+    "tableName": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+    "gb": { "type": "number", "minimum": 0, "description": "GB = 10^9 bytes, as Azure bills" },
+    "activity": {
+      "type": "object",
+      "description": "source null = not measured (error says why); a probe with rows 0 = confirmed empty",
+      "properties": {
+        "source": { "enum": [ "usage", "probe", "hunting", null ] },
+        "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+        "gb": { "type": [ "number", "null" ] },
+        "billableGb": { "type": [ "number", "null" ] },
+        "recentGb": { "type": [ "number", "null" ] },
+        "firstSeen": { "type": [ "string", "null" ], "format": "date-time" },
+        "lastSeen": { "type": [ "string", "null" ], "format": "date-time", "description": "usage: end of the last hour with data; probe and hunting: newest row" },
+        "activeDays": { "type": [ "integer", "null" ], "minimum": 0 },
+        "error": { "type": [ "string", "null" ] }
+      },
+      "additionalProperties": false
+    },
+    "sourceCounts": {
+      "type": "array",
+      "description": "Stage 7: distinct non-empty values of a source column (computers, subscriptions, devices) in the window (seen) and the last recentDays (recent). Counts only. seen null = not counted, error says why.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dimension": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "seen": { "type": [ "integer", "null" ], "minimum": 0 },
+          "recent": { "type": [ "integer", "null" ], "minimum": 0 },
+          "days": { "type": "integer", "minimum": 0 },
+          "recentDays": { "type": "integer", "minimum": 0 },
+          "error": { "type": "string" }
+        },
+        "required": [ "dimension", "seen", "recent", "days", "recentDays" ],
+        "additionalProperties": false
+      }
+    },
+    "streamedTo": {
+      "type": "object",
+      "properties": {
+        "workspace": { "type": "string" },
+        "plan": { "type": [ "string", "null" ] },
+        "tier": { "enum": [ "analytics", "basic", "datalake", "xdr-default" ] },
+        "retentionInDays": { "type": "integer" },
+        "totalRetentionInDays": { "type": "integer" }
+      },
+      "required": [ "workspace", "tier" ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "alias": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "collectedAt": { "$ref": "#/$defs/dateTime" },
+    "window": {
+      "type": "object",
+      "properties": {
+        "activityDays": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "recentDays": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "xdrActivityDays": { "type": "integer", "minimum": 1, "maximum": 30 }
+      },
+      "required": [ "activityDays", "recentDays", "xdrActivityDays" ],
+      "additionalProperties": false
+    },
+    "workspaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "workspaceName": { "type": "string" },
+          "workspaceId": { "type": "string" },
+          "subscriptionId": { "type": "string" },
+          "resourceGroup": { "type": "string" },
+          "retentionInDays": { "type": [ "integer", "null" ] }
+        },
+        "required": [ "workspaceName", "workspaceId", "subscriptionId", "resourceGroup" ],
+        "additionalProperties": false
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "$ref": "#/$defs/tableName" },
+          "origin": { "enum": [ "workspace", "xdr" ] },
+          "workspace": { "type": [ "string", "null" ], "description": "null for origin xdr" },
+          "plan": { "type": [ "string", "null" ], "description": "Analytics | Basic | Auxiliary as ARM reports it; null for origin xdr" },
+          "tier": { "enum": [ "analytics", "basic", "datalake", "xdr-default" ] },
+          "retentionInDays": { "type": "integer" },
+          "totalRetentionInDays": { "type": "integer" },
+          "retentionInherited": { "type": "boolean" },
+          "archiveRetentionInDays": { "type": "integer" },
+          "lastPlanModifiedDate": { "$ref": "#/$defs/dateTime" },
+          "tableType": { "type": "string" },
+          "tableSubType": { "type": "string" },
+          "solutions": { "type": "array", "items": { "type": "string" } },
+          "categories": { "type": "array", "items": { "type": "string" } },
+          "timeColumn": { "enum": [ "Timestamp", "TimeGenerated" ] },
+          "streamedTo": { "type": "array", "items": { "$ref": "#/$defs/streamedTo" } },
+          "activity": { "$ref": "#/$defs/activity" },
+          "sources": { "$ref": "#/$defs/sourceCounts" }
+        },
+        "required": [ "name", "origin", "tier", "activity" ],
+        "additionalProperties": false
+      }
+    },
+    "sharedSources": {
+      "type": "array",
+      "description": "Rows per source inside CommonSecurityLog / Syslog (stage 4). Every source of a scanned table is listed: rows 0 = measured, none; rows null = not measured (error says why). sourceId unmatched = rows no source matched.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "table": { "enum": [ "CommonSecurityLog", "Syslog" ] },
+          "workspace": { "type": "string" },
+          "sourceId": { "type": "string" },
+          "rows": { "type": [ "integer", "null" ], "minimum": 0 },
+          "gb": { "$ref": "#/$defs/gb" },
+          "lastSeen": { "$ref": "#/$defs/dateTime" },
+          "error": { "type": "string" },
+          "sources": { "$ref": "#/$defs/sourceCounts" },
+          "topUnmatched": {
+            "type": "array",
+            "description": "CommonSecurityLog: vendor and product; Syslog: facility and processName",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": { "type": "string" },
+                "product": { "type": "string" },
+                "facility": { "type": "string" },
+                "processName": { "type": "string" },
+                "rows": { "type": "integer", "minimum": 0 }
+              },
+              "required": [ "rows" ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [ "table", "workspace", "sourceId", "rows" ],
+        "additionalProperties": false
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "workspaceTables": { "type": "integer", "minimum": 0 },
+        "workspaceTablesWithData": { "type": "integer", "minimum": 0 },
+        "restoredOrSearchTables": { "type": "integer", "minimum": 0 },
+        "huntingTables": { "type": "integer", "minimum": 0 },
+        "xdrTables": { "type": "integer", "minimum": 0 },
+        "xdrTablesWithData": { "type": "integer", "minimum": 0 }
+      },
+      "required": [ "workspaceTables", "workspaceTablesWithData", "restoredOrSearchTables", "huntingTables", "xdrTables", "xdrTablesWithData" ],
+      "additionalProperties": false
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": [ "schemaVersion", "alias", "collectedAt", "window", "workspaces", "tables", "sharedSources", "counts", "warnings" ],
+  "additionalProperties": false
+}

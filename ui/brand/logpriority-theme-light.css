@@ -1,0 +1,63 @@
+/* ============================================================
+   LogPriority — light theme (bone surfaces, carbon ink), the brand's light palette from
+   cerberus-tokens.css mapped onto the same --rh-* tokens as the dark "Watch Console".
+   Load order: cerberus-tokens.css → logpriority-theme.css → logpriority-theme-light.css → styles.css.
+   ui/theme.js sets <html data-theme="light|dark"> (Settings → Appearance; default follows the system).
+   Contrast on --rh-surface (bone-000) in the comments; tools/Test-BrandCompliance.ps1 checks every
+   pair for both themes.
+   ============================================================ */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---------- surfaces ---------- */
+  --rh-bg:            var(--bone-200);
+  --rh-surface:       var(--bone-000);
+  --rh-raised:        #FFFFFF;
+  --rh-sunken:        var(--bone-100);
+  --rh-hover:         rgba(27, 30, 35, 0.04);
+  --rh-selected:      rgba(31, 106, 165, 0.10);
+  --rh-border:        rgba(27, 30, 35, 0.13);
+  --rh-border-subtle: rgba(27, 30, 35, 0.07);
+  --rh-border-strong: rgba(27, 30, 35, 0.30);
+  --rh-glass:         rgba(239, 239, 236, 0.86);
+
+  /* ---------- text ---------- */
+  --rh-text:   var(--carbon-800);  /* 16.4:1 */
+  --rh-text-2: var(--carbon-600);  /* 11.4:1 */
+  --rh-text-3: var(--carbon-500);  /*  8.0:1 */
+  --rh-text-disabled: var(--carbon-300);
+  --rh-accent:      var(--blue-600);      /* 5.6:1 */
+  --rh-accent-fill: var(--sentinel-blue);
+  --rh-active-fill: var(--blue-100);
+
+  /* ---------- status tones: fill + text ---------- */
+  --rh-secure-fill: rgba(73, 132, 103, 0.13);  --rh-secure-text: var(--green-700);
+  --rh-info-fill:   rgba(31, 106, 165, 0.10);  --rh-info-text:   var(--blue-700);
+  --rh-warn-fill:   rgba(199, 137, 47, 0.16);  --rh-warn-text:   #7A5212;
+  --rh-crit-fill:   rgba(181, 68, 59, 0.11);   --rh-crit-text:   #922E26;
+  --rh-neutral-fill: rgba(107, 114, 128, 0.13); --rh-neutral-text: var(--carbon-500);
+  --rh-v-error-fill: var(--carbon-100);         --rh-v-error-text: var(--carbon-600);
+  --rh-series-gap:  var(--bone-000);
+
+  /* ---------- coverage status marks (validated with the dataviz palette check, light surface):
+     adjacent pairs in stack order (active, stale, not collected, not measured, needs confirmation,
+     not applicable) clear the CVD and normal-vision floors. Stale (2.9:1), not measured (2.5:1) and
+     the faint not-applicable / unknown marks rely on the legend, labels and table twins. ---------- */
+  --rh-st-active:     var(--green-600);   /* 4.3:1 */
+  --rh-st-stale:      var(--status-warning);
+  --rh-st-missing:    var(--status-critical); /* 5.3:1 */
+  --rh-st-unmeasured: var(--carbon-300);  /* hatched */
+  --rh-st-confirm:    var(--abyss-blue);  /* 11.5:1 */
+  --rh-st-na:         var(--bone-400);
+  --rh-st-unknown:    var(--bone-400);    /* hatched */
+  --rh-st-track:      var(--bone-300);
+}
+
+/* Component colours the dark theme sets from fixed scale steps. */
+:root[data-theme="light"] .rh-select select option { background: var(--rh-raised); }
+:root[data-theme="light"] .rh-nav-item.is-active .rh-icon,
+:root[data-theme="light"] .rh-nav-item.is-active [data-lucide] { color: var(--rh-accent); }
+:root[data-theme="light"] .rh-btn--secondary:hover:not(:disabled) { background: var(--blue-200); }
+:root[data-theme="light"] .rh-btn--primary:hover:not(:disabled) { background: var(--blue-700); }
+:root[data-theme="light"] .rh-sidebar { background: var(--rh-surface); }

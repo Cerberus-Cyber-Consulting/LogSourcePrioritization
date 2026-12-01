@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/resource-dependence.schema.json",
+  "title": "Connectors and tables that apply only when an Azure resource exists (baseline-extensions/, Log Source Prioritization's own data)",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "connectorOrTable": {
+            "type": "string",
+            "description": "A connector name or a table name of the vendored Log Baseline"
+          },
+          "resourceTypes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^microsoft\\.[a-z]+(/[a-z]+)+$"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connectorOrTable",
+          "resourceTypes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "entries"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,2247 @@
+{
+  "schemaVersion": 1,
+  "alias": "contoso-demo",
+  "collectedAt": "2026-11-16T06:00:00Z",
+  "window": {
+    "activityDays": 30,
+    "recentDays": 7,
+    "xdrActivityDays": 7
+  },
+  "workspaces": [
+    {
+      "workspaceName": "law-contoso-sentinel",
+      "workspaceId": "22222222-2222-2222-2222-222222222222",
+      "subscriptionId": "11111111-1111-1111-1111-111111111111",
+      "resourceGroup": "rg-contoso-security",
+      "retentionInDays": 90
+    },
+    {
+      "workspaceName": "law-contoso-platform",
+      "workspaceId": "33333333-3333-3333-3333-333333333333",
+      "subscriptionId": "11111111-1111-1111-1111-111111111111",
+      "resourceGroup": "rg-contoso-platform",
+      "retentionInDays": 30
+    }
+  ],
+  "tables": [
+    {
+      "name": "Event",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 30,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 2.2,
+        "billableGb": 2.2,
+        "recentGb": 0.5,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "computers",
+          "seen": 46,
+          "recent": 44,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "Heartbeat",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 30,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.5,
+        "billableGb": 0,
+        "recentGb": 0.12,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "computers",
+          "seen": 52,
+          "recent": 50,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "Operation",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 30,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.002,
+        "billableGb": 0,
+        "recentGb": 0.0004,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "SecurityEvent",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Auxiliary",
+      "tier": "datalake",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 64.2,
+        "billableGb": 64.2,
+        "recentGb": 15,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "computers",
+          "seen": null,
+          "recent": null,
+          "days": 30,
+          "recentDays": 7,
+          "error": "Not counted: Auxiliary plan; querying it is billed per GB scanned (Settings can turn it on)"
+        }
+      ]
+    },
+    {
+      "name": "Usage",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 30,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.003,
+        "billableGb": 0,
+        "recentGb": 0.001,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "WindowsEvent",
+      "origin": "workspace",
+      "workspace": "law-contoso-platform",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 30,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 3.1,
+        "billableGb": 3.1,
+        "recentGb": 0.7,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "computers",
+          "seen": 12,
+          "recent": 12,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "AADManagedIdentitySignInLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 4.1,
+        "billableGb": 4.1,
+        "recentGb": 0.9,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AADNonInteractiveUserSignInLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Auxiliary",
+      "tier": "datalake",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 212.4,
+        "billableGb": 212.4,
+        "recentGb": 49.8,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AADRiskyServicePrincipals",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "probe",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "AADRiskyUsers",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.02,
+        "billableGb": 0.02,
+        "recentGb": 0,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-03T14:00:00Z",
+        "activeDays": 9,
+        "error": null
+      }
+    },
+    {
+      "name": "AADServicePrincipalRiskEvents",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "probe",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "AADServicePrincipalSignInLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 31.5,
+        "billableGb": 31.5,
+        "recentGb": 7.3,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AADUserRiskEvents",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.03,
+        "billableGb": 0.03,
+        "recentGb": 0,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-04T09:00:00Z",
+        "activeDays": 11,
+        "error": null
+      }
+    },
+    {
+      "name": "AlertEvidence",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.9,
+        "billableGb": 0.9,
+        "recentGb": 0.2,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AlertInfo",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.2,
+        "billableGb": 0.2,
+        "recentGb": 0.05,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AuditLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 6.3,
+        "billableGb": 6.3,
+        "recentGb": 1.5,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AWSCloudTrail",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 22.7,
+        "billableGb": 22.7,
+        "recentGb": 0,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-10-29T14:00:00Z",
+        "activeDays": 13,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "accounts",
+          "seen": 3,
+          "recent": 0,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "AzureActivity",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 2.4,
+        "billableGb": 0,
+        "recentGb": 0.6,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "subscriptions",
+          "seen": 9,
+          "recent": 9,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "AzureDiagnostics",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "Classic",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 14.6,
+        "billableGb": 14.6,
+        "recentGb": 3.4,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "subscriptions",
+          "seen": 4,
+          "recent": 4,
+          "days": 30,
+          "recentDays": 7
+        },
+        {
+          "dimension": "resources",
+          "seen": 31,
+          "recent": 29,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "BehaviorAnalytics",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "probe",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "CommonSecurityLog",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 96.3,
+        "billableGb": 96.3,
+        "recentGb": 22.6,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 6,
+          "recent": 6,
+          "days": 30,
+          "recentDays": 7
+        },
+        {
+          "dimension": "devices",
+          "seen": 4,
+          "recent": 3,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "ContosoHR_CL",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "CustomLog",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.9,
+        "billableGb": 0.9,
+        "recentGb": 0.2,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "ContosoVpn_CL",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "CustomLog",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 5.6,
+        "billableGb": 5.6,
+        "recentGb": 1.3,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "DeviceProcessEvents",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 180,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 141.7,
+        "billableGb": 141.7,
+        "recentGb": 33,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "Heartbeat",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.8,
+        "billableGb": 0,
+        "recentGb": 0.2,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "computers",
+          "seen": 6,
+          "recent": 6,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "IntuneAuditLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.05,
+        "billableGb": 0.05,
+        "recentGb": 0.01,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "IntuneDevices",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.6,
+        "billableGb": 0.6,
+        "recentGb": 0.14,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "LAQueryLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.4,
+        "billableGb": 0.4,
+        "recentGb": 0.1,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "MicrosoftGraphActivityLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 186.2,
+        "billableGb": 186.2,
+        "recentGb": 44.1,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "OfficeActivity",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 9.8,
+        "billableGb": 0,
+        "recentGb": 2.3,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "Operation",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.004,
+        "billableGb": 0,
+        "recentGb": 0.001,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "SecurityAlert",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 1.1,
+        "billableGb": 0,
+        "recentGb": 0.2,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "SecurityIncident",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.3,
+        "billableGb": 0,
+        "recentGb": 0.07,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "SentinelHealth",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 180,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.05,
+        "billableGb": 0,
+        "recentGb": 0.01,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "SigninLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Basic",
+      "tier": "basic",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 48.6,
+        "billableGb": 48.6,
+        "recentGb": 11.2,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "StorageBlobLogs",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Basic",
+      "tier": "basic",
+      "retentionInDays": 30,
+      "totalRetentionInDays": 90,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": null,
+        "rows": null,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": "Not measured: Basic plan, not probed (probing is billed per GB scanned; Settings can turn it on)"
+      }
+    },
+    {
+      "name": "Syslog",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 7.9,
+        "billableGb": 7.9,
+        "recentGb": 1.8,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 21,
+          "recent": 20,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "ThreatIntelligenceIndicator",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 365,
+      "tableType": "Microsoft",
+      "tableSubType": "Classic",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 3.2,
+        "billableGb": 3.2,
+        "recentGb": 0.7,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "Usage",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.01,
+        "billableGb": 0,
+        "recentGb": 0.002,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "UserPeerAnalytics",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "probe",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "Watchlist",
+      "origin": "workspace",
+      "workspace": "law-contoso-sentinel",
+      "plan": "Analytics",
+      "tier": "analytics",
+      "retentionInDays": 90,
+      "totalRetentionInDays": 90,
+      "retentionInherited": true,
+      "tableType": "Microsoft",
+      "tableSubType": "DataCollectionRuleBased",
+      "activity": {
+        "source": "usage",
+        "rows": null,
+        "gb": 0.002,
+        "billableGb": 0,
+        "recentGb": 0.0005,
+        "firstSeen": "2026-10-17T06:00:00Z",
+        "lastSeen": "2026-11-16T05:00:00Z",
+        "activeDays": 30,
+        "error": null
+      }
+    },
+    {
+      "name": "AADSignInEventsBeta",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 6301442,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "AlertEvidence",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "streamedTo": [
+        {
+          "workspace": "law-contoso-sentinel",
+          "plan": "Analytics",
+          "tier": "analytics",
+          "retentionInDays": 90,
+          "totalRetentionInDays": 365
+        }
+      ],
+      "activity": {
+        "source": "hunting",
+        "rows": 31377,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "AlertInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "streamedTo": [
+        {
+          "workspace": "law-contoso-sentinel",
+          "plan": "Analytics",
+          "tier": "analytics",
+          "retentionInDays": 90,
+          "totalRetentionInDays": 365
+        }
+      ],
+      "activity": {
+        "source": "hunting",
+        "rows": 4812,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "BehaviorEntities",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1404,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "BehaviorInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 212,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "CloudAppEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 9455870,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "CloudAuditEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "DeviceEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 21904118,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 405,
+          "recent": 405,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceFileCertificateInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1003442,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 398,
+          "recent": 398,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceFileEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 36552906,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 404,
+          "recent": 404,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceImageLoadEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 120334918,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 403,
+          "recent": 403,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 311204,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 428,
+          "recent": 428,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceLogonEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 2644087,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 405,
+          "recent": 405,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceNetworkEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 88403221,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 405,
+          "recent": 405,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceNetworkInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 402118,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 427,
+          "recent": 427,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceProcessEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "streamedTo": [
+        {
+          "workspace": "law-contoso-sentinel",
+          "plan": "Analytics",
+          "tier": "analytics",
+          "retentionInDays": 90,
+          "totalRetentionInDays": 180
+        }
+      ],
+      "activity": {
+        "source": "hunting",
+        "rows": 48120554,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 405,
+          "recent": 405,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceRegistryEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 19870340,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      },
+      "sources": [
+        {
+          "dimension": "devices",
+          "seen": 401,
+          "recent": 401,
+          "days": 7,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "name": "DeviceTvmSoftwareInventory",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 2118550,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "DeviceTvmSoftwareVulnerabilities",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1870211,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EmailAttachmentInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 388120,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EmailEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1204877,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EmailPostDeliveryEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 5102,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EmailUrlInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 2406311,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EntraIdSignInEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 6388015,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "EntraIdSpnSignInEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 2150772,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "ExposureGraphEdges",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1120454,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "ExposureGraphNodes",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 240118,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "IdentityDirectoryEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "IdentityInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "TimeGenerated",
+      "activity": {
+        "source": "hunting",
+        "rows": 18440,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "IdentityLogonEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "IdentityQueryEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 0,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": null,
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "OAuthAppInfo",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 1806,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    },
+    {
+      "name": "UrlClickEvents",
+      "origin": "xdr",
+      "workspace": null,
+      "plan": null,
+      "tier": "xdr-default",
+      "timeColumn": "Timestamp",
+      "activity": {
+        "source": "hunting",
+        "rows": 74220,
+        "gb": null,
+        "billableGb": null,
+        "recentGb": null,
+        "firstSeen": null,
+        "lastSeen": "2026-11-16T05:41:00Z",
+        "activeDays": null,
+        "error": null
+      }
+    }
+  ],
+  "sharedSources": [
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "acronis",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "acronis-audit",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "akamai-siem",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "arista-awake",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "aruba-clearpass",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "cisco-asa-ftd",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "citrix-netscaler",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "claroty",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "contrast-security",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "crowdstrike-falcon-cef",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "dragos",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "fireeye-nx",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "forgerock",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "fortigate",
+      "rows": 48200000,
+      "gb": 88.1,
+      "lastSeen": "2026-11-16T05:58:00Z",
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 4,
+          "recent": 4,
+          "days": 30,
+          "recentDays": 7
+        },
+        {
+          "dimension": "devices",
+          "seen": 4,
+          "recent": 3,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "fortiweb",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "iboss",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "illumio-core",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "illusive",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "infoblox-cdc",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "irondefense",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "netwrix-auditor",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "nozomi",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "oneidentity-safeguard",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "ossec",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "paloalto-cortex-data-lake",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "paloalto-cortex-xdr",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "paloalto-panos",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "pingfederate",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "radiflow",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "ridgesecurity",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "silverfort",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "stealthdefend",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "symantec-dlp",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "tippingpoint",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "trendmicro-apex-central",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "trendmicro-deep-security",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "varmour",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "vectra-x",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "wazuh",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "zscaler-nss-web",
+      "rows": 0
+    },
+    {
+      "table": "CommonSecurityLog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "unmatched",
+      "rows": 2350000,
+      "gb": 8.2,
+      "lastSeen": "2026-11-16T05:55:00Z",
+      "topUnmatched": [
+        {
+          "vendor": "Darktrace",
+          "product": "Darktrace",
+          "rows": 2100000
+        },
+        {
+          "vendor": "Contoso",
+          "product": "BuildingAccess",
+          "rows": 250000
+        }
+      ],
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 2,
+          "recent": 2,
+          "days": 30,
+          "recentDays": 7
+        },
+        {
+          "dimension": "devices",
+          "seen": 0,
+          "recent": 0,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "barracuda-cloudgen",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "cisco-ise",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "cisco-wsa",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "ctera",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "eset-protect",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "exabeam",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "forescout",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "gitlab-access",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "gitlab-application",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "gitlab-audit",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "linux-auth",
+      "rows": 3400000,
+      "gb": 2.1,
+      "lastSeen": "2026-11-16T05:57:00Z",
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 15,
+          "recent": 14,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "mcafee-epo",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "mcafee-nsp",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "openvpn",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "squid",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "symantec-sep",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "vmware-esxi",
+      "rows": 0
+    },
+    {
+      "table": "Syslog",
+      "workspace": "law-contoso-sentinel",
+      "sourceId": "unmatched",
+      "rows": 1200000,
+      "gb": 0.7,
+      "lastSeen": "2026-11-16T05:50:00Z",
+      "topUnmatched": [
+        {
+          "facility": "local4",
+          "processName": "haproxy",
+          "rows": 900000
+        },
+        {
+          "facility": "daemon",
+          "processName": "systemd",
+          "rows": 300000
+        }
+      ],
+      "sources": [
+        {
+          "dimension": "hosts",
+          "seen": 6,
+          "recent": 6,
+          "days": 30,
+          "recentDays": 7
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "workspaceTables": 41,
+    "workspaceTablesWithData": 36,
+    "restoredOrSearchTables": 1,
+    "huntingTables": 61,
+    "xdrTables": 33,
+    "xdrTablesWithData": 29
+  },
+  "warnings": []
+}

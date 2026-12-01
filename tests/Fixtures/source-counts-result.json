@@ -1,0 +1,16 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "S0", "type": "long" },
+        { "name": "R0", "type": "long" },
+        { "name": "S1", "type": "long" },
+        { "name": "R1", "type": "long" }
+      ],
+      "rows": [
+        [ 12, 11, 4, 3 ]
+      ]
+    }
+  ]
+}

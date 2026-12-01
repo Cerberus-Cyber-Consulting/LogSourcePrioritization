@@ -1,0 +1,11 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#Collection(microsoft.graph.security.huntingSchemaTable)",
+  "value": [
+    { "name": "DeviceProcessEvents", "columns": [ { "name": "Timestamp", "dataType": "DateTime" }, { "name": "FileName", "dataType": "String" } ] },
+    { "name": "IdentityLogonEvents", "columns": [ { "name": "Timestamp", "dataType": "DateTime" }, { "name": "AccountUpn", "dataType": "String" } ] },
+    { "name": "EmailEvents", "columns": [ { "name": "Timestamp", "dataType": "DateTime" }, { "name": "Subject", "dataType": "String" } ] },
+    { "name": "AlertEvidence", "columns": [ { "name": "Timestamp", "dataType": "DateTime" }, { "name": "TimeGenerated", "dataType": "DateTime" } ] },
+    { "name": "SigninLogs", "columns": [ { "name": "TimeGenerated", "dataType": "DateTime" }, { "name": "UserPrincipalName", "dataType": "String" } ] },
+    { "name": "ContosoTimeless", "columns": [ { "name": "Value", "dataType": "String" } ] }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "tables": [
+    {
+      "name": "PrimaryResult",
+      "columns": [
+        { "name": "LspSource", "type": "string" },
+        { "name": "Rows", "type": "long" },
+        { "name": "GB", "type": "real" },
+        { "name": "Last", "type": "datetime" }
+      ],
+      "rows": [
+        [ "fortigate", 1200000, 3.1, "2026-11-13T09:40:00Z" ],
+        [ "paloalto-panos", 300, 0.0012, "2026-11-12T23:10:00Z" ],
+        [ "unmatched", 900, 0.0021, "2026-11-13T08:00:00Z" ]
+      ]
+    }
+  ]
+}

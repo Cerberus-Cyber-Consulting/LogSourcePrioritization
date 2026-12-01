@@ -1,0 +1,13 @@
+{
+  "schema": [
+    { "name": "Rows", "type": "Int64" },
+    { "name": "Last", "type": "DateTime" },
+    { "name": "Table", "type": "String" }
+  ],
+  "results": [
+    { "Rows": 1834522, "Last": "2026-11-13T09:41:00Z", "Table": "DeviceProcessEvents" },
+    { "rows": 0, "last": null, "table": "IdentityLogonEvents" },
+    { "Rows": 5310, "Last": "2026-11-13T09:12:00Z", "Table": "EmailEvents" },
+    { "Rows": 77, "Last": "2026-11-12T18:03:00Z", "Table": "AlertEvidence" }
+  ]
+}

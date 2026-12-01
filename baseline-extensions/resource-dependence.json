@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "description": "Log Source Prioritization's own data, not part of the Log Baseline: connectors and tables that only apply when an Azure resource of one of these types exists. The assessment treats them as needs-confirmation until their tables receive data or the user decides.",
+  "entries": [
+    {
+      "connectorOrTable": "Azure Firewall",
+      "resourceTypes": [ "microsoft.network/azurefirewalls" ]
+    },
+    {
+      "connectorOrTable": "Azure Application Gateway WAF",
+      "resourceTypes": [ "microsoft.network/applicationgateways" ],
+      "note": "AGWFirewallLogs: only Application Gateways with the WAF SKU write it."
+    },
+    {
+      "connectorOrTable": "Azure Application Gateway",
+      "resourceTypes": [ "microsoft.network/applicationgateways" ]
+    },
+    {
+      "connectorOrTable": "Azure Key Vault",
+      "resourceTypes": [ "microsoft.keyvault/vaults" ]
+    },
+    {
+      "connectorOrTable": "Azure Storage Account",
+      "resourceTypes": [ "microsoft.storage/storageaccounts" ]
+    },
+    {
+      "connectorOrTable": "Azure SQL Database",
+      "resourceTypes": [ "microsoft.sql/servers/databases", "microsoft.sql/managedinstances" ]
+    },
+    {
+      "connectorOrTable": "AzureDiagnostics",
+      "resourceTypes": [
+        "microsoft.keyvault/vaults",
+        "microsoft.network/azurefirewalls",
+        "microsoft.network/applicationgateways",
+        "microsoft.network/frontdoors",
+        "microsoft.network/networksecuritygroups",
+        "microsoft.sql/servers/databases"
+      ],
+      "note": "Resources whose diagnostic setting uses the legacy Azure diagnostics mode write here instead of to resource-specific tables. The list holds the common resource types whose security logs land in AzureDiagnostics; it is not exhaustive."
+    }
+  ]
+}

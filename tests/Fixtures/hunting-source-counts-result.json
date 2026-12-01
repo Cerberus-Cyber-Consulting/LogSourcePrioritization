@@ -1,0 +1,10 @@
+{
+  "schema": [
+    { "name": "S0", "type": "Int64" },
+    { "name": "R0", "type": "Int64" },
+    { "name": "Table", "type": "String" }
+  ],
+  "results": [
+    { "S0": 405, "R0": 400, "Table": "DeviceProcessEvents" }
+  ]
+}

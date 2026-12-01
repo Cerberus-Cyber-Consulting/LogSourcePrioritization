@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpriority.local/schemas/profile.schema.json",
+  "title": "Baseline profile (<data>/_profiles/<id>.json; PUT /api/profiles/{id})",
+  "description": "Your own changes on top of the Log Baseline (CC BY 4.0), shared by every tenant that selects the profile: a layer of your own, field changes per baseline table and added tables. The vendored baseline is never copied or changed. The server also checks table names, values against the loaded baseline and that C1-C8 go with primary and C9 with secondary.",
+  "type": "object",
+  "$defs": {
+    "dateTime": { "type": "string", "format": "date-time" },
+    "tableName": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+    "fields": {
+      "type": "object",
+      "propertyNames": { "enum": [ "classification", "valueRule", "tierRule", "recommendedTier", "recommendedRetentionDays", "volumeClass", "volumeDriver", "domainId", "status" ] },
+      "properties": {
+        "classification": { "enum": [ "primary", "secondary" ] },
+        "valueRule": { "enum": [ "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", null ] },
+        "tierRule": { "enum": [ "T1", "T2", "T3", "T4", "T5", null ] },
+        "recommendedTier": { "enum": [ "analytics", "datalake" ] },
+        "recommendedRetentionDays": { "enum": [ 90, 180, 365 ] },
+        "volumeClass": { "enum": [ "low", "medium", "high", "very-high", null ] },
+        "volumeDriver": { "type": [ "string", "null" ] },
+        "domainId": { "type": [ "string", "null" ] },
+        "status": { "enum": [ "legacy", "deprecated", null ] }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$", "description": "The file name" },
+    "name": { "type": "string", "maxLength": 100 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "basedOn": {
+      "type": "object",
+      "description": "The Log Baseline the profile was last saved against (written by the app)",
+      "properties": { "revision": { "type": "string" }, "dataVersion": { "type": "string" } },
+      "required": [ "revision", "dataVersion" ],
+      "additionalProperties": false
+    },
+    "updatedAt": { "$ref": "#/$defs/dateTime" },
+    "layer": {
+      "type": "array",
+      "description": "The profile's own layer: tables that matter to you, from the Log Baseline or the added tables",
+      "items": { "$ref": "#/$defs/tableName" }
+    },
+    "tables": {
+      "type": "object",
+      "description": "Baseline table name → the fields this profile changes",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "set": { "$ref": "#/$defs/fields", "description": "Field → new value; null clears an optional field" },
+          "upstream": { "$ref": "#/$defs/fields", "description": "Field → the Log Baseline's value when the change was made (written by the app), to show later upstream changes" },
+          "note": { "type": "string", "maxLength": 500 }
+        },
+        "required": [ "set" ],
+        "additionalProperties": false
+      }
+    },
+    "additions": {
+      "type": "array",
+      "description": "Tables the Log Baseline does not have: full classification records in the custom classification format of applicability.schema.json"
+    },
+    "attribution": { "type": "string", "description": "Written by the app: the Log Baseline as the source, its licence, and that the profile changed it" }
+  },
+  "required": [ "schemaVersion", "id", "name", "updatedAt", "layer", "tables", "additions" ],
+  "additionalProperties": false
+}
