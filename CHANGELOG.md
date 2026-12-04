@@ -9,6 +9,12 @@ into its GitHub Release.
 
 ### Added
 
+### Changed
+
+## [0.1.0-beta.2] - 2026-12-04
+
+### Added
+
 - Quiet tables: in **Tables**, **Mark as configured for ingestion** records that a table (or a product
   inside `CommonSecurityLog` / `Syslog`) is set up even though it rarely receives data, with an optional
   note (`applicability.json` `configuredTables`). Without data in the window the table gets the new status
