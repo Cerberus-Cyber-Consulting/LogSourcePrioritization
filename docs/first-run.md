@@ -109,13 +109,15 @@ again for another tenant.
     Dismiss one with a reason when it does not apply; it stays visible as dismissed and can be
     restored. **Data lake candidates** (large tables that do not need the analytics tier) are on their
     own tab, never ranked with security gaps.
-4.  **Tables** has every table that matters for this tenant: status (active, stale, not collected,
+4.  **Tables** has every table that matters for this tenant: status (active, configured without data, stale, not collected,
     not measured, not applicable), tier and retention against the baseline's, billable GB, last data
     and findings. Open a table for what the baseline says about it next to what this tenant does,
     and for the products inside `CommonSecurityLog` and `Syslog`. Below the billable GB it shows the
     volume the baseline expects, so you can compare the two. For tables that collect from many
     computers, subscriptions or devices it shows how many sent data; set how many should, and a table
     with fewer counts as covered only for that share. [How that works]({{ '/methodology/#expected-log-sources' | relative_url }}).
+    A table that is set up but rarely receives data can be marked as configured for ingestion; it then
+    counts as covered and shows as *Configured, no data*. [Quiet tables]({{ '/methodology/#quiet-tables-you-mark-as-configured' | relative_url }}).
 5.  **ATT&CK** maps the data you collect to MITRE ATT&CK® techniques, for all domains or one domain at
     a time. Only techniques in scope count: those your applicable sources could provide all the data
     for. A technique is *covered in theory* when one MITRE analytic for it has all its data; the rest

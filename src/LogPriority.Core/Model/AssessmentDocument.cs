@@ -273,7 +273,7 @@ public sealed record LayerSummaries
 }
 
 /// <summary>
-/// The tables of one layer. <c>applicable = covered + notCollected</c> (covered includes stale);
+/// The tables of one layer. <c>applicable = covered + notCollected</c> (covered includes stale and configured);
 /// <c>total = applicable + notMeasured + needsConfirmation + notApplicable + unknown</c>.
 /// Not-measured tables are never counted as a gap; platform tables without data count as not applicable.
 /// </summary>
@@ -281,6 +281,9 @@ public sealed record LayerCoverage
 {
     public int Covered { get; init; }
     public int Stale { get; init; }
+
+    /// <summary>Covered only because you marked ingestion as configured: no data in the window (part of covered, like stale).</summary>
+    public int Configured { get; init; }
     public int NotCollected { get; init; }
     public int Applicable { get; init; }
 
@@ -306,6 +309,9 @@ public sealed record DomainCoverage
     public required string Label { get; init; }
     public int Covered { get; init; }
     public int Stale { get; init; }
+
+    /// <summary>Covered only because you marked ingestion as configured: no data in the window (part of covered, like stale).</summary>
+    public int Configured { get; init; }
     public int NotCollected { get; init; }
     public int Applicable { get; init; }
 
@@ -328,6 +334,9 @@ public sealed record ValueRuleCoverage
     public required string Rule { get; init; }
     public int Covered { get; init; }
     public int Stale { get; init; }
+
+    /// <summary>Covered only because you marked ingestion as configured: no data in the window (part of covered, like stale).</summary>
+    public int Configured { get; init; }
     public int NotCollected { get; init; }
     public int Applicable { get; init; }
 
@@ -420,6 +429,9 @@ public sealed record StatusCounts
 {
     public int Active { get; init; }
     public int Stale { get; init; }
+
+    /// <summary>Covered only because you marked ingestion as configured: no data in the window (part of covered, like stale).</summary>
+    public int Configured { get; init; }
 
     [JsonPropertyName("not-collected")]
     public int NotCollected { get; init; }
@@ -592,6 +604,10 @@ public sealed record AssessedTable
     /// <summary>Distinct log sources (computers, subscriptions, devices) and the expected number; absent for tables with none to count.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AssessedSources? Sources { get; init; }
+
+    /// <summary>true when you marked ingestion as configured (applicability.json configuredTables); absent otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? MarkedConfigured { get; init; }
 }
 
 public static class TableStatuses
@@ -602,7 +618,10 @@ public static class TableStatuses
     public const string NotMeasured = "not-measured";
     public const string NotApplicable = "not-applicable";
 
-    public static bool IsCovered(string status) => status is Active or Stale;
+    /// <summary>No data in the window (or not measured), but the user marked ingestion as configured: covered, counted apart.</summary>
+    public const string Configured = "configured";
+
+    public static bool IsCovered(string status) => status is Active or Stale or Configured;
 }
 
 public static class Findings
@@ -643,6 +662,10 @@ public sealed record AssessedSharedSource
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AssessedSources? Sources { get; init; }
+
+    /// <summary>true when you marked ingestion as configured (applicability.json configuredTables); absent otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? MarkedConfigured { get; init; }
 }
 
 public sealed record UnmatchedRows

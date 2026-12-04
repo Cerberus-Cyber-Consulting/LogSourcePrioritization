@@ -71,25 +71,27 @@
     "recommendedTier": { "enum": [ "analytics", "datalake" ] },
     "tier": { "enum": [ "analytics", "basic", "datalake", "xdr-default", null ] },
     "applicability": { "enum": [ "in-use", "not-in-use", "expected", "needs-confirmation", "unknown" ] },
-    "status": { "enum": [ "active", "stale", "not-collected", "not-measured", "not-applicable" ] },
+    "status": { "enum": [ "active", "stale", "configured", "not-collected", "not-measured", "not-applicable" ] },
     "statusCounts": {
       "type": "object",
       "properties": {
         "active": { "$ref": "#/$defs/count" },
         "stale": { "$ref": "#/$defs/count" },
+        "configured": { "$ref": "#/$defs/count", "description": "Covered only because you marked ingestion as configured: no data in the window" },
         "not-collected": { "$ref": "#/$defs/count" },
         "not-measured": { "$ref": "#/$defs/count" },
         "not-applicable": { "$ref": "#/$defs/count" }
       },
-      "required": [ "active", "stale", "not-collected", "not-measured", "not-applicable" ],
+      "required": [ "active", "stale", "configured", "not-collected", "not-measured", "not-applicable" ],
       "additionalProperties": false
     },
     "layerCoverage": {
       "type": "object",
-      "description": "applicable = covered + notCollected (covered includes stale); total = applicable + notMeasured + needsConfirmation + notApplicable + unknown. notApplicable: connector not in use, or a platform table without data.",
+      "description": "applicable = covered + notCollected (covered includes stale and configured); total = applicable + notMeasured + needsConfirmation + notApplicable + unknown. notApplicable: connector not in use, or a platform table without data.",
       "properties": {
         "covered": { "$ref": "#/$defs/count" },
         "stale": { "$ref": "#/$defs/count" },
+        "configured": { "$ref": "#/$defs/count", "description": "Covered only because you marked ingestion as configured: no data in the window" },
         "notCollected": { "$ref": "#/$defs/count" },
         "applicable": { "$ref": "#/$defs/count" },
         "effective": { "$ref": "#/$defs/effective" },
@@ -101,7 +103,7 @@
         "unknown": { "$ref": "#/$defs/count" },
         "total": { "$ref": "#/$defs/count" }
       },
-      "required": [ "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "needsConfirmation", "notApplicable", "unknown", "total" ],
+      "required": [ "covered", "stale", "configured", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "needsConfirmation", "notApplicable", "unknown", "total" ],
       "additionalProperties": false
     }
   },
@@ -181,6 +183,7 @@
               "label": { "type": "string" },
               "covered": { "$ref": "#/$defs/count" },
               "stale": { "$ref": "#/$defs/count" },
+              "configured": { "$ref": "#/$defs/count", "description": "Covered only because you marked ingestion as configured: no data in the window" },
               "notCollected": { "$ref": "#/$defs/count" },
               "applicable": { "$ref": "#/$defs/count" },
               "effective": { "$ref": "#/$defs/effective" },
@@ -189,7 +192,7 @@
               "notMeasured": { "$ref": "#/$defs/count" },
               "connectorsWithGaps": { "$ref": "#/$defs/count", "description": "Connectors with a stale or not collected primary table, or one with fewer log sources than expected" }
             },
-            "required": [ "id", "label", "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "connectorsWithGaps" ],
+            "required": [ "id", "label", "covered", "stale", "configured", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured", "connectorsWithGaps" ],
             "additionalProperties": false
           }
         },
@@ -201,6 +204,7 @@
               "rule": { "enum": [ "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8" ] },
               "covered": { "$ref": "#/$defs/count" },
               "stale": { "$ref": "#/$defs/count" },
+              "configured": { "$ref": "#/$defs/count", "description": "Covered only because you marked ingestion as configured: no data in the window" },
               "notCollected": { "$ref": "#/$defs/count" },
               "applicable": { "$ref": "#/$defs/count" },
               "effective": { "$ref": "#/$defs/effective" },
@@ -208,7 +212,7 @@
               "percent": { "$ref": "#/$defs/percent" },
               "notMeasured": { "$ref": "#/$defs/count" }
             },
-            "required": [ "rule", "covered", "stale", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured" ],
+            "required": [ "rule", "covered", "stale", "configured", "notCollected", "applicable", "effective", "partialSources", "percent", "notMeasured" ],
             "additionalProperties": false
           }
         },
@@ -373,7 +377,8 @@
             "type": "array",
             "items": { "enum": [ "detection-gap", "cost-candidate", "retention-gap", "xdr-retention-gap", "legacy-in-use", "partial-sources" ] }
           },
-          "sources": { "$ref": "#/$defs/assessedSources" }
+          "sources": { "$ref": "#/$defs/assessedSources" },
+          "markedConfigured": { "const": true, "description": "You marked ingestion as configured (applicability.json configuredTables); absent otherwise" }
         },
         "required": [ "name", "connector", "classification", "valueRule", "tierRule", "recommendedTier", "recommendedRetentionDays", "volumeClass", "volumeDriver", "domainId", "logTypeId",
                       "layer", "baselineStatus", "overridden", "platform", "xdrNative", "applicability", "status", "statusReason", "tier",
@@ -404,7 +409,8 @@
           "gb": { "$ref": "#/$defs/gb" },
           "lastSeen": { "$ref": "#/$defs/nullableDateTime" },
           "workspaces": { "$ref": "#/$defs/strings" },
-          "sources": { "$ref": "#/$defs/assessedSources" }
+          "sources": { "$ref": "#/$defs/assessedSources" },
+          "markedConfigured": { "const": true, "description": "You marked ingestion as configured (applicability.json configuredTables); absent otherwise" }
         },
         "required": [ "key", "table", "sourceId", "displayName", "connector", "classification", "valueRule", "tierRule", "recommendedTier",
                       "recommendedRetentionDays", "domainId", "applicability", "status", "statusReason", "rows", "gb", "lastSeen", "workspaces" ],

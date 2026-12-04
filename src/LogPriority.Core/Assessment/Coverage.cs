@@ -28,7 +28,7 @@ internal sealed class Coverage
         ActiveComponents = Components(_counted.Where(i => i.Status == TableStatuses.Active));
     }
 
-    /// <summary>ATT&amp;CK data components of covered (active or stale) counted items.</summary>
+    /// <summary>ATT&amp;CK data components of covered (active, stale or configured) counted items.</summary>
     public IReadOnlySet<string> CoveredComponents { get; }
 
     /// <summary>ATT&amp;CK data components of active counted items (what is left when stale sources stay broken).</summary>
@@ -48,7 +48,7 @@ internal sealed class Coverage
     /// The split of a set of items. <c>Effective</c> weighs each covered item by its expected-sources share, so a
     /// table with half its computers counts as half covered; the percentage is effective / applicable.
     /// </summary>
-    private sealed record Split(int Covered, int Stale, int NotCollected, int NotMeasured, double Effective, int PartialSources)
+    private sealed record Split(int Covered, int Stale, int Configured, int NotCollected, int NotMeasured, double Effective, int PartialSources)
     {
         public int Applicable => Covered + NotCollected;
         public double? Percent => Coverage.Percent(Effective, Applicable);
@@ -59,6 +59,7 @@ internal sealed class Coverage
             return new Split(
                 list.Count(i => i.Covered),
                 list.Count(i => i.Status == TableStatuses.Stale),
+                list.Count(i => i.Status == TableStatuses.Configured),
                 list.Count(i => i.Status == TableStatuses.NotCollected),
                 list.Count(i => i.Status == TableStatuses.NotMeasured),
                 Coverage.Effective(list),
@@ -84,6 +85,7 @@ internal sealed class Coverage
         {
             Covered = split.Covered,
             Stale = split.Stale,
+            Configured = split.Configured,
             NotCollected = split.NotCollected,
             Applicable = split.Applicable,
             Effective = split.Effective,
@@ -111,6 +113,7 @@ internal sealed class Coverage
                 Label = domain.Label,
                 Covered = split.Covered,
                 Stale = split.Stale,
+                Configured = split.Configured,
                 NotCollected = split.NotCollected,
                 Applicable = split.Applicable,
                 Effective = split.Effective,
@@ -132,6 +135,7 @@ internal sealed class Coverage
                 Rule = rule,
                 Covered = split.Covered,
                 Stale = split.Stale,
+                Configured = split.Configured,
                 NotCollected = split.NotCollected,
                 Applicable = split.Applicable,
                 Effective = split.Effective,

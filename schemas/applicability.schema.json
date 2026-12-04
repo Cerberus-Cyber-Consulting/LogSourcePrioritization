@@ -77,6 +77,20 @@
         "additionalProperties": false
       }
     },
+    "configuredTables": {
+      "type": "object",
+      "description": "Table name, or shared-table source key (Table:sourceId) → you say ingestion is configured (a quiet table). Without data in the window it gets status 'configured' (covered, counted apart); with data older than recentDays it is treated as low-cadence (active instead of stale). Data the collect finds always wins.",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_]+(:[a-z0-9-]+)?$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "note": { "type": "string", "maxLength": 500 },
+          "decidedAt": { "$ref": "#/$defs/dateTime" }
+        },
+        "required": [ "decidedAt" ],
+        "additionalProperties": false
+      }
+    },
     "dismissed": {
       "type": "array",
       "description": "Dismissed recommendations: kept in assessment.json with dismissed { reason, at } and hidden by default.",

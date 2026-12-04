@@ -559,6 +559,7 @@ th.is-num .rh-sort { flex-direction: row-reverse; }
 
 /* Swatches for legends and tooltips (hatched states carry texture as well as colour). */
 .rh-sw.st-active { background: var(--rh-st-active); }
+.rh-sw.st-configured { background: repeating-linear-gradient(90deg, var(--rh-st-active) 0 2px, var(--rh-surface) 2px 4px); }
 .rh-sw.st-stale { background: var(--rh-st-stale); }
 .rh-sw.st-missing { background: var(--rh-st-missing); }
 .rh-sw.st-unmeasured { background: repeating-linear-gradient(45deg, var(--rh-st-unmeasured) 0 2px, var(--rh-surface) 2px 4px); }
@@ -571,6 +572,8 @@ th.is-num .rh-sort { flex-direction: row-reverse; }
   font-size: 11.5px; font-weight: var(--w-semibold); white-space: nowrap; line-height: 1.5; }
 .rh-st .rh-icon { width: 13px; height: 13px; }
 .rh-st.is-active { background: var(--rh-secure-fill); color: var(--rh-secure-text); }
+/* Covered on your word only (no data seen): the active tone as an outline, never a fill. */
+.rh-st.is-configured { background: transparent; color: var(--rh-secure-text); box-shadow: inset 0 0 0 1px var(--rh-st-active); }
 .rh-st.is-stale { background: var(--rh-warn-fill); color: var(--rh-warn-text); }
 .rh-st.is-not-collected { background: var(--rh-crit-fill); color: var(--rh-crit-text); }
 .rh-st.is-not-measured { background: transparent; color: var(--rh-neutral-text); box-shadow: inset 0 0 0 1px var(--rh-border-strong); }
@@ -592,6 +595,7 @@ th.is-num .rh-sort { flex-direction: row-reverse; }
 .rh-meter { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-pill); overflow: hidden; background: var(--rh-st-track); }
 .rh-meter > span { display: block; height: 100%; min-width: 0; }
 .rh-meter > .st-active { background: var(--rh-st-active); }
+.rh-meter > .st-configured { background: repeating-linear-gradient(90deg, var(--rh-st-active) 0 2px, var(--rh-surface) 2px 4px); }
 .rh-meter > .st-stale { background: var(--rh-st-stale); }
 .rh-meter > .st-missing { background: var(--rh-st-missing); }
 .rh-meter > .st-unmeasured { background: repeating-linear-gradient(45deg, var(--rh-st-unmeasured) 0 2px, var(--rh-surface) 2px 4px); }

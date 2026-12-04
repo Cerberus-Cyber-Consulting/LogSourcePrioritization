@@ -9,6 +9,15 @@ into its GitHub Release.
 
 ### Added
 
+- Quiet tables: in **Tables**, **Mark as configured for ingestion** records that a table (or a product
+  inside `CommonSecurityLog` / `Syslog`) is set up even though it rarely receives data, with an optional
+  note (`applicability.json` `configuredTables`). Without data in the window the table gets the new status
+  **Configured, no data**: it counts as covered, gets no collect recommendation, and every coverage figure
+  says how many tables are configured without data (layers, domains, value rules, status counts, connectors,
+  charts, CSV exports and the report). With older data it counts as active instead of stale, like the
+  baseline's low-cadence tables. Data the collect finds always wins. A marked table makes its connector in
+  use, unless you marked the connector not in use. The demo tenant marks `AADProvisioningLogs`.
+
 - ATT&CK: **Export PNG** saves the matrix as shown (the selected domain, platform, search and whether
   techniques out of scope are shown) as a PNG, in light colours whatever the app's theme, for a document
   or a slide. The picture has the counts, the legend, what "covered in theory" means, MITRE's copyright

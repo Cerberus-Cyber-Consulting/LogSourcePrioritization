@@ -250,10 +250,10 @@
             <details class="plan-batch chart-twin">
               <summary><i x-icon="'chevron-right'"></i>The same figures as a table</summary>
               <div class="rh-table-wrap"><table class="rh-table">
-                <thead><tr><th>Layer</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th>
+                <thead><tr><th>Layer</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">of which configured</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th>
                   <th class="is-num">Not measured</th><th class="is-num">To confirm</th><th class="is-num">Not applicable</th><th class="is-num">Unknown</th><th class="is-num">Tables</th></tr></thead>
                 <tbody><template x-for="r in layerRows" :key="r.key"><tr>
-                  <td class="is-primary" x-text="r.label"></td><td class="is-num" x-text="r.raw.covered"></td><td class="is-num" x-text="r.raw.stale"></td><td class="is-num" x-text="r.raw.notCollected"></td>
+                  <td class="is-primary" x-text="r.label"></td><td class="is-num" x-text="r.raw.covered"></td><td class="is-num" x-text="r.raw.stale"></td><td class="is-num" x-text="r.raw.configured ?? 0"></td><td class="is-num" x-text="r.raw.notCollected"></td>
                   <td class="is-num" x-text="r.raw.applicable"></td><td class="is-num" x-text="r.raw.applicable ? pctText(r.raw.percent) : '—'"></td><td class="is-num" x-text="r.raw.notMeasured"></td>
                   <td class="is-num" x-text="r.raw.needsConfirmation"></td><td class="is-num" x-text="r.raw.notApplicable"></td><td class="is-num" x-text="r.raw.unknown"></td><td class="is-num" x-text="r.raw.total"></td></tr></template></tbody>
               </table></div>
@@ -269,9 +269,9 @@
             <details class="plan-batch chart-twin">
               <summary><i x-icon="'chevron-right'"></i>The same figures as a table</summary>
               <div class="rh-table-wrap"><table class="rh-table">
-                <thead><tr><th>Domain</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th><th class="is-num">Not measured</th><th class="is-num">Connectors with gaps</th></tr></thead>
+                <thead><tr><th>Domain</th><th class="is-num">Covered</th><th class="is-num">of which stale</th><th class="is-num">of which configured</th><th class="is-num">Not collected</th><th class="is-num">Applicable</th><th class="is-num">Share</th><th class="is-num">Not measured</th><th class="is-num">Connectors with gaps</th></tr></thead>
                 <tbody><template x-for="d in summary.domains" :key="d.id"><tr>
-                  <td class="is-primary"><a :href="`#/tables/domain=${d.id}&counted=1`" x-text="d.label"></a></td><td class="is-num" x-text="d.covered"></td><td class="is-num" x-text="d.stale"></td><td class="is-num" x-text="d.notCollected"></td>
+                  <td class="is-primary"><a :href="`#/tables/domain=${d.id}&counted=1`" x-text="d.label"></a></td><td class="is-num" x-text="d.covered"></td><td class="is-num" x-text="d.stale"></td><td class="is-num" x-text="d.configured ?? 0"></td><td class="is-num" x-text="d.notCollected"></td>
                   <td class="is-num" x-text="d.applicable"></td><td class="is-num" x-text="d.applicable ? pctText(d.percent) : 'no applicable sources'"></td><td class="is-num" x-text="d.notMeasured"></td><td class="is-num" x-text="d.connectorsWithGaps"></td></tr></template></tbody>
               </table></div>
             </details>
@@ -282,7 +282,7 @@
           <div class="rh-panel-head"><div>
             <div class="rh-eyebrow">Value rules</div><h2 class="rh-h2">Coverage per value rule</h2>
             <div class="rh-panel-sub">The baseline's security value of a table, C1 to C8 (primary). Gaps in C1 to C3 weigh more than gaps in C6 to C8.</div>
-            <div class="rh-legend cov-legend" aria-hidden="true"><span><i class="rh-sw st-active"></i>Active</span><span><i class="rh-sw st-stale"></i>Stale</span><span><i class="rh-sw st-missing"></i>Not collected</span><span><i class="rh-sw st-unmeasured"></i>Not measured</span></div>
+            <div class="rh-legend cov-legend" aria-hidden="true"><span><i class="rh-sw st-active"></i>Active</span><span><i class="rh-sw st-configured"></i>Configured, no data</span><span><i class="rh-sw st-stale"></i>Stale</span><span><i class="rh-sw st-missing"></i>Not collected</span><span><i class="rh-sw st-unmeasured"></i>Not measured</span></div>
           </div></div>
           <div class="cov-rules cov-rules--rules">
             <template x-for="r in summary.valueRules" :key="r.rule">
@@ -650,6 +650,21 @@
                   <dt>Last data</dt><dd><span x-text="t.lastSeen ? fmtLocal(t.lastSeen) : '—'"></span> <span class="rh-small" x-show="t.lastSeen" x-text="`(${fmtUtc(t.lastSeen)})`"></span></dd>
                   <dt>Workspaces</dt><dd class="rh-mono" x-text="t.workspaces.length ? t.workspaces.join(', ') : '—'"></dd>
                 </dl>
+                <!-- "Ingestion is configured" mark (applicability.json configuredTables): for quiet tables; the engine decides the status. -->
+                <div class="rh-mt" x-show="t.status !== 'not-applicable' || savedMark(t.name)">
+                  <template x-if="t.markedConfigured">
+                    <div class="rh-banner is-info" role="status"><i x-icon="'clipboard-check'"></i>
+                      <div><span x-text="markText(t.status)"></span>
+                        <div class="rh-small" x-show="savedMark(t.name)?.note" x-text="`Your note: ${savedMark(t.name)?.note}`"></div></div></div>
+                  </template>
+                  <p class="rh-small" x-show="!t.markedConfigured && ['not-collected', 'stale', 'not-measured'].includes(t.status)">
+                    Is ingestion set up, but does this table rarely receive data? Mark it as configured: without data it counts as covered (shown apart), and it is not reported as stale.</p>
+                  <div class="rh-line rh-mt">
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="!savedMark(t.name)" :disabled="!canWrite" :title="writeNote" @click="startMark(t.name)"><i x-icon="'clipboard-check'"></i>Mark as configured for ingestion</button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="savedMark(t.name)" :disabled="!canWrite" :title="writeNote" @click="startMark(t.name)"><i x-icon="'pencil'"></i>Change the note</button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="savedMark(t.name)" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="removeMark(t.name)"><i x-icon="'trash-2'"></i>Remove the mark</button>
+                  </div>
+                </div>
                 <template x-if="inventoryEntries(t.name).length">
                   <div class="rh-mt"><div class="rh-small">As collected</div>
                     <ul class="plan-items"><template x-for="e in inventoryEntries(t.name)" :key="e.origin + (e.workspace ?? '')"><li>
@@ -693,11 +708,16 @@
               <template x-if="isShared(t.name)">
                 <section class="detail-block">
                   <h3>Sources in this table</h3>
-                  <p class="rh-small">Rows count for the first source whose filter matches. Sources without rows are left out.</p>
+                  <p class="rh-small">Rows count for the first source whose filter matches. Sources without rows are left out, unless their connector is in use.</p>
                   <ul class="plan-items">
-                    <template x-for="s in sharedSourcesOf(t.name).filter(s => s.rows || s.status !== 'not-collected')" :key="s.key"><li>
+                    <template x-for="s in sharedSourcesOf(t.name).filter(s => s.rows || s.status !== 'not-collected' || s.applicability === 'in-use')" :key="s.key"><li>
                       <b x-text="s.displayName"></b>: <span x-text="s.rows != null ? `${fmtInt(s.rows)} rows` : (s.statusReason ?? 'not measured')"></span>
                       <span class="rh-small" x-text="`· ${applicabilityLook(s.applicability).text.toLowerCase()}`"></span>
+                      <span class="rh-st is-configured" x-show="s.status === 'configured'"><i x-icon="'clipboard-check'"></i>Configured, no data</span>
+                      <span class="src-actions" x-show="s.status !== 'not-applicable' || savedMark(s.key)">
+                        <button type="button" class="rh-link" :disabled="!canWrite" :title="writeNote" @click="startMark(s.key, s.displayName)"
+                          x-text="savedMark(s.key) ? 'Change the configured note' : 'Mark as configured'"></button>
+                        <button type="button" class="rh-link" x-show="savedMark(s.key)" :disabled="!canWrite || saveState.busy" :title="writeNote" @click="removeMark(s.key, s.displayName)">Remove the mark</button></span>
                       <template x-if="s.sources && s.rows">
                         <div class="cell-sub">
                           <span x-text="s.sources.counts.filter(c => c.seen != null).map(c => `${c.label}: ${sourceCountText(c)}`).join(' · ') || s.sources.counts[0]?.reason"></span>
@@ -731,6 +751,23 @@
                   <div class="rh-line">
                     <button type="submit" class="rh-btn rh-btn--primary rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote"><i x-icon="'save'"></i>Save and assess</button>
                     <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="tableView.expect = null">Cancel</button>
+                  </div>
+                </form>
+              </template>
+
+              <!-- "Ingestion is configured" (a table, or a source inside CommonSecurityLog / Syslog) -->
+              <template x-if="tableView.mark">
+                <form class="detail-block rh-form" @submit.prevent="submitMark()" novalidate aria-labelledby="mark-title">
+                  <h3 id="mark-title" x-text="`Configured for ingestion: ${tableView.mark.title}`"></h3>
+                  <p class="rh-small">For a table you know is set up (connector, diagnostic setting or data collection rule) that rarely receives data.
+                    Without data in the window it counts as covered and shows as "Configured, no data", apart from tables with data; with older data it counts as active instead of stale.
+                    Data the collect finds always wins. The mark changes nothing in your tenant.</p>
+                  <label class="rh-form-field"><span class="rh-form-label">Note <span class="rh-small">· optional, how you know</span></span>
+                    <span class="rh-field"><input id="mark-note" type="text" maxlength="500" x-model="tableView.mark.note" placeholder="DCR dcr-firewall, only logs on change"></span></label>
+                  <div class="rh-banner is-crit" x-show="tableView.markError" role="alert"><i x-icon="'octagon-x'"></i><div class="rh-pre" x-text="tableView.markError"></div></div>
+                  <div class="rh-line">
+                    <button type="submit" class="rh-btn rh-btn--primary rh-btn--sm" :disabled="!canWrite || saveState.busy" :title="writeNote"><i x-icon="'save'"></i>Save and assess</button>
+                    <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="tableView.mark = null">Cancel</button>
                   </div>
                 </form>
               </template>
@@ -1730,7 +1767,7 @@
                   <input type="number" min="1" max="30" x-model.number="settingsForm.xdrActivityDays" :disabled="isReadOnly" aria-label="Defender XDR window in days"> days</label>
               </div>
               <p class="rh-small">A table with data in the activity window receives data; with none in the recent window it is stale
-                (alerts, snapshots and other quiet tables count as active with data anywhere in the window).
+                (alerts, snapshots and other quiet tables count as active with data anywhere in the window, and so do tables you mark as configured in Tables).
                 Advanced hunting keeps 30 days of Defender XDR data. The windows apply to the next collection.</p>
               <label class="rh-form-field">
                 <span class="rh-form-label">Baseline <span class="rh-small">· the Log Baseline as published, or one of your <a href="#/profiles">profiles</a> on top of it; changing it assesses again</span></span>

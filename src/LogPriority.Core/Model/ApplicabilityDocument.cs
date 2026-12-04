@@ -30,6 +30,22 @@ public sealed record ApplicabilityDocument
     /// gives a covered table only that share of its points. Optional (older files have none).
     /// </summary>
     public Dictionary<string, SourceExpectation> ExpectedSources { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Table name ("AADRiskyUsers") or shared-table source key ("CommonSecurityLog:fortigate") → the user says
+    /// ingestion is configured. For quiet tables: without data in the window the table is "configured" (covered,
+    /// counted apart); with older data it is treated as low-cadence (active, not stale). Optional (older files have none).
+    /// </summary>
+    public Dictionary<string, ConfiguredMark> ConfiguredTables { get; init; } = new(StringComparer.Ordinal);
+}
+
+/// <summary>The user's statement that ingestion is configured for one table or shared-table source.</summary>
+public sealed record ConfiguredMark
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Note { get; init; }
+
+    public required DateTime DecidedAt { get; init; }
 }
 
 /// <summary>The user's expected number of log sources for one table or shared-table source.</summary>

@@ -128,13 +128,20 @@ internal sealed class AssessmentRun
             .ToDictionary(g => g.Key, g => g.First().RetentionInDays, StringComparer.Ordinal);
         _huntingRead = _inventory.Counts.HuntingTables > 0 || _inventory.Tables.Any(t => t.Origin == TableOrigins.Xdr);
         _expectations = new Dictionary<string, SourceExpectation>(input.Applicability?.ExpectedSources ?? new(), StringComparer.OrdinalIgnoreCase);
+        _marks = new Dictionary<string, ConfiguredMark>(input.Applicability?.ConfiguredTables ?? new(), StringComparer.OrdinalIgnoreCase);
     }
+
+    private readonly Dictionary<string, ConfiguredMark> _marks;
+
+    private bool IsMarked(string key) => _marks.ContainsKey(key);
 
     public AssessmentDocument Execute()
     {
         // 1. What the inventory shows per catalog table and per shared-table source.
-        var tableMeasurements = _catalog.Tables.Values.ToDictionary(t => t.Name, MeasureTable, StringComparer.OrdinalIgnoreCase);
-        var sourceMeasurements = _catalog.SharedSources.ToDictionary(s => s.Key, s => MeasureSource(s, tableMeasurements), StringComparer.Ordinal);
+        var measured = _catalog.Tables.Values.ToDictionary(t => t.Name, MeasureTable, StringComparer.OrdinalIgnoreCase);
+        var sourceMeasurements = _catalog.SharedSources.ToDictionary(s => s.Key, s => ApplyMark(s.Key, MeasureSource(s, measured)), StringComparer.Ordinal);
+        // The user's "ingestion is configured" marks come after measuring, so a source still sees its table's own measurement.
+        var tableMeasurements = measured.ToDictionary(kv => kv.Key, kv => ApplyMark(kv.Key, kv.Value), StringComparer.OrdinalIgnoreCase);
 
         // 2. Applicability per connector.
         var connectors = ResolveConnectors(tableMeasurements, sourceMeasurements);
@@ -151,6 +158,8 @@ internal sealed class AssessmentRun
         var itemKeys = tableItems.Concat(sourceItems).Select(i => i.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var key in _expectations.Keys.Where(k => !itemKeys.Contains(k)).Order(StringComparer.Ordinal))
             _warnings.Add($"applicability.json expects log sources for '{key}', which is not a table or source of the effective catalog; the expectation is not used.");
+        foreach (var key in _marks.Keys.Where(k => !itemKeys.Contains(k)).Order(StringComparer.Ordinal))
+            _warnings.Add($"applicability.json marks '{key}' as configured, which is not a table or source of the effective catalog; the mark is not used.");
 
         // 4. Tables to report, with their alignment findings.
         var tables = tableItems
@@ -275,6 +284,7 @@ internal sealed class AssessmentRun
         {
             Active = list.Count(s => s == TableStatuses.Active),
             Stale = list.Count(s => s == TableStatuses.Stale),
+            Configured = list.Count(s => s == TableStatuses.Configured),
             NotCollected = list.Count(s => s == TableStatuses.NotCollected),
             NotMeasured = list.Count(s => s == TableStatuses.NotMeasured),
             NotApplicable = list.Count(s => s == TableStatuses.NotApplicable),
@@ -406,7 +416,37 @@ internal sealed class AssessmentRun
             false, entries.Count > 0);
     }
 
-    private static readonly string[] TierOrder = [TableTiers.Analytics, TableTiers.Basic, TableTiers.DataLake, TableTiers.XdrDefault];
+    /// <summary>
+    /// The user's "ingestion is configured" mark (applicability.json configuredTables) on a measurement: a quiet table.
+    /// Stale becomes active (as for low-cadence tables: data anywhere in the window counts); no data, or not measured,
+    /// becomes configured, which counts as covered and is shown apart. Data the collect found always wins: active stays active.
+    /// </summary>
+    private Measurement ApplyMark(string key, Measurement m)
+    {
+        if (!IsMarked(key))
+            return m;
+        return m.Status switch
+        {
+            TableStatuses.Stale => m with
+            {
+                Status = TableStatuses.Active,
+                Reason = $"No data in the last {_recentDays} days, but you marked ingestion as configured: treated as a quiet table, data in the last {_activityDays} days counts as active",
+            },
+            TableStatuses.NotCollected => m with
+            {
+                Status = TableStatuses.Configured,
+                Reason = $"No data in the last {(m.XdrNative && m.InHunting ? _xdrDays : _activityDays)} days; you marked ingestion as configured, so it counts as covered",
+            },
+            TableStatuses.NotMeasured => m with
+            {
+                Status = TableStatuses.Configured,
+                Reason = $"{(m.Reason ?? "Not measured").TrimEnd('.')}; you marked ingestion as configured, so it counts as covered",
+            },
+            _ => m,
+        };
+    }
+
+    private static readonly string[] TierOrder =[TableTiers.Analytics, TableTiers.Basic, TableTiers.DataLake, TableTiers.XdrDefault];
 
     /// <summary>The tier that serves detections best (analytics first): the copy rules can use.</summary>
     private static string? BestTier(IEnumerable<string?> tiers) =>
@@ -477,6 +517,8 @@ internal sealed class AssessmentRun
             var ownSources = sourcesBy[name].OrderBy(s => s.Key, StringComparer.Ordinal).ToList();
             var withData = ownTables.Where(t => tables[t.Name].HasData).Select(t => t.Name)
                 .Concat(ownSources.Where(s => sources[s.Key].HasData).Select(s => s.Key)).ToList();
+            var marked = ownTables.Where(t => IsMarked(t.Name)).Select(t => t.Name)
+                .Concat(ownSources.Where(s => IsMarked(s.Key)).Select(s => s.Key)).ToList();
             var baseLayerTables = ownTables.Where(t => layerSet.Contains(t.Name)).Select(t => t.Name).ToList();
             var profileLayerTables = ownTables.Where(t => t.InProfileLayer && !layerSet.Contains(t.Name)).Select(t => t.Name).ToList();
             var layerTables = baseLayerTables.Concat(profileLayerTables).ToList();
@@ -507,10 +549,18 @@ internal sealed class AssessmentRun
                     warning = $"Marked not in use, but its tables receive data: {Join(withData)}.";
                     _warnings.Add($"{name}: {warning}");
                 }
+                else if (state == ApplicabilityStates.NotInUse && marked.Count > 0)
+                {
+                    warning = $"Marked not in use, but you marked ingestion as configured for {Join(marked)}.";
+                    _warnings.Add($"{name}: {warning}");
+                }
             }
             else if (withData.Count > 0)
                 (state, by, reason) = (ApplicabilityStates.InUse, ApplicabilitySources.Detected,
                     $"{Plural(withData.Count, "table")} received data in the last {_activityDays} days ({Join(withData)})");
+            else if (marked.Count > 0)
+                (state, by, reason) = (ApplicabilityStates.InUse, ApplicabilitySources.User,
+                    $"You marked ingestion as configured for {Join(marked)}");
             else if (layerTables.Count > 0 && IsMicrosoft(name) && resourceTypes.Count > 0)
                 (state, by, reason) = (ApplicabilityStates.NeedsConfirmation, ApplicabilitySources.Layer,
                     $"{(baseLayerTables.Count > 0 ? layerLabel + " layer" : "Your profile's layer")}; applies only where the tenant has {string.Join(" or ", resourceTypes)}");
@@ -559,7 +609,7 @@ internal sealed class AssessmentRun
                 ? entries.Where(e => e.Origin == TableOrigins.Xdr)
                 : entries.Where(e => e.Origin == TableOrigins.Workspace && e.Activity.HasData).OrderBy(e => e.Workspace, StringComparer.Ordinal);
             sources = SourcesOf(t.Name, dimensions, counted.Select(e => e.Sources).ToList(), status, m.HasData,
-                AssessmentEngine.IsLowCadence(t.Record.VolumeClass, t.Record.VolumeDriver));
+                AssessmentEngine.IsLowCadence(t.Record.VolumeClass, t.Record.VolumeDriver) || IsMarked(t.Name));
         }
         return new CoverageItem(t.Name, t.Name, t.Connector, t.Record.Classification, t.Record.ValueRule, t.DomainId, t.InLayer,
             t.Record.MitreSources, t.Record.RecommendedTier, t.Record.RecommendedRetentionDays, t.IsLegacy, t.Platform, applicability, m, status,
@@ -577,7 +627,7 @@ internal sealed class AssessmentRun
                 .Where(e => e.SourceId == s.Source.SourceId && string.Equals(e.Table, s.Source.Table, StringComparison.OrdinalIgnoreCase) && e.Rows > 0)
                 .OrderBy(e => e.Workspace, StringComparer.Ordinal);
             sources = SourcesOf(s.Key, dimensions, counted.Select(e => e.Sources).ToList(), status, m.HasData,
-                AssessmentEngine.IsLowCadence(s.Source.VolumeClass, s.Source.VolumeDriver));
+                AssessmentEngine.IsLowCadence(s.Source.VolumeClass, s.Source.VolumeDriver) || IsMarked(s.Key));
         }
         return new CoverageItem(s.Key, $"{s.Source.DisplayName} rows in {s.Source.Table}", s.Connector, s.Source.Classification, s.Source.ValueRule,
             s.DomainId, null, s.Source.MitreSources, s.Source.RecommendedTier, s.Source.RecommendedRetentionDays, false, false, applicability, m, status,
@@ -708,6 +758,7 @@ internal sealed class AssessmentRun
             Workspaces = m.Workspaces,
             Findings = FindingsOf(item, table),
             Sources = item.Sources,
+            MarkedConfigured = IsMarked(table.Name) ? true : null,
         };
     }
 
@@ -767,6 +818,7 @@ internal sealed class AssessmentRun
             LastSeen = item.Measurement.LastSeen,
             Workspaces = item.Measurement.Workspaces,
             Sources = item.Sources,
+            MarkedConfigured = IsMarked(item.Key) ? true : null,
         };
     }
 

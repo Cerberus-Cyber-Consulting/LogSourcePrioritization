@@ -85,6 +85,12 @@
       "decidedAt": "2026-11-15T14:28:00Z"
     }
   },
+  "configuredTables": {
+    "AADProvisioningLogs": {
+      "note": "The Entra ID diagnostic setting sends ProvisioningLogs; provisioning to two SaaS apps only logs when users change.",
+      "decidedAt": "2026-11-15T14:29:00Z"
+    }
+  },
   "dismissed": [
     {
       "id": "fe1b2d22e7e5a0fa",
