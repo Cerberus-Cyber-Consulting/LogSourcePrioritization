@@ -13,6 +13,9 @@ into its GitHub Release.
 
 ## [0.1.0-beta.2] - 2026-12-04
 
+Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,
+unmodified, and an extract of MITRE ATT&CK® Enterprise 20.1, both unchanged since 0.1.0-beta.1.
+
 ### Added
 
 - Quiet tables: in **Tables**, **Mark as configured for ingestion** records that a table (or a product
