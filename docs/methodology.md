@@ -47,7 +47,7 @@ is only counted over the connectors that apply. Each connector gets one state:
 
 | State | When |
 |---|---|
-| In use | one of its tables (or its source in `CommonSecurityLog` / `Syslog`) received data, or you marked it in use |
+| In use | one of its tables (or its source in `CommonSecurityLog` / `Syslog`) received data, or you marked it in use, or you marked one of its tables as configured for ingestion |
 | Expected | a Microsoft connector with tables in the selected layer that does not depend on an Azure resource: it applies to every Microsoft 365, Entra and Azure tenant |
 | To confirm | a layer connector that needs an Azure resource (for example Azure Firewall): a question in **Sources** |
 | Not in use | you marked it so; its tables are *not applicable* |
@@ -62,6 +62,7 @@ warning.
 |---|---|
 | **Active** | data in the recent window (default 7 days). Tables that are quiet by nature (alerts, snapshots, indicators, admin actions, low volume) are active with data anywhere in the activity window (default 30 days). |
 | **Stale** | data in the activity window, none in the recent window: the source probably stopped. |
+| **Configured, no data** | no data in the activity window (or not measured), but you marked ingestion as configured: see [quiet tables](#quiet-tables-you-mark-as-configured). Counted as covered and shown apart. |
 | **Not collected** | measured, no data in the activity window. |
 | **Not measured** | could not be determined, for example a Basic or Auxiliary table that was not probed, or a stage that failed. Never counted as a gap; the reason is shown. |
 | **Not applicable** | its connector is not in use. |
@@ -82,6 +83,27 @@ How "receives data" is measured:
   facility and process).
 - Sentinel's own platform tables never count as missing coverage.
 
+### Quiet tables you mark as configured
+
+Some tables only receive data when something happens: provisioning runs, a rarely used admin action,
+a firewall that only logs denies. When ingestion is set up (a connector, diagnostic setting or data
+collection rule) but the window holds no rows, the table shows as *not collected* and gets a collect
+recommendation. In **Tables**, open the table and choose **Mark as configured for ingestion** (an
+optional note says how you know). The same works for a product inside `CommonSecurityLog` or `Syslog`.
+The mark is stored in the tenant's `applicability.json` (`configuredTables`) and changes nothing in
+your tenant.
+
+| The collect found | With the mark |
+|---|---|
+| data in the recent window | **Active**, unchanged: data always wins |
+| data in the activity window, none recently | **Active** instead of stale, as for tables that are quiet by nature: no fix recommendation |
+| no data in the window, or not measured | **Configured, no data**: counted as covered, with no collect recommendation |
+
+Coverage figures say how many covered tables are configured without data, next to the total, so a
+figure never hides how much of it rests on your word rather than on data. A marked table also makes
+its connector *in use*, unless you marked the connector not in use: that decision wins, with a warning.
+The ATT&CK data components of a configured table count as provided, like those of any covered table.
+
 ## Findings on tables that receive data
 
 | Finding | When |
@@ -95,7 +117,7 @@ How "receives data" is measured:
 
 ## Coverage
 
-Every percentage comes with its counts. Covered means active or stale (stale is flagged).
+Every percentage comes with its counts. Covered means active, stale or configured without data (stale and configured are counted apart, next to the total).
 Applicable means covered plus not collected; not measured, not applicable and unknown are reported
 separately and never counted as gaps.
 

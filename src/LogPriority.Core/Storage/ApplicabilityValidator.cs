@@ -127,7 +127,40 @@ public static partial class ApplicabilityValidator
                 errors.AddRange(ValidateExpectation(key, expectation, baseline));
         }
 
+        if (document.ConfiguredTables is null)
+            errors.Add("configuredTables must be an object (it can be empty).");
+        else
+        {
+            if (document.ConfiguredTables.Count > MaxConfiguredTables)
+                errors.Add($"configuredTables can have at most {MaxConfiguredTables} entries.");
+            foreach (var (key, mark) in document.ConfiguredTables)
+                errors.AddRange(ValidateMark(key, mark, baseline));
+        }
+
         return errors;
+    }
+
+    public const int MaxConfiguredTables = 1000;
+
+    /// <summary>
+    /// A key is a table name or "Table:sourceId" of a Log Baseline shared-table source. Table names are not checked
+    /// against the catalog: a profile can add tables the validator does not see; the assessment warns about unknown ones.
+    /// </summary>
+    private static IEnumerable<string> ValidateMark(string key, ConfiguredMark? mark, BaselineSnapshot? baseline)
+    {
+        var parts = key.Split(':', 2);
+        if (!TableNamePattern().IsMatch(parts[0]) || (parts.Length == 2 && !SourceIdPattern().IsMatch(parts[1])))
+        {
+            yield return $"configuredTables: '{key}' is not a table name or a shared-table source (Table:sourceId).";
+            yield break;
+        }
+        if (parts.Length == 2 && baseline is not null &&
+            !baseline.SharedSources.Any(s => string.Equals(s.Table, parts[0], StringComparison.OrdinalIgnoreCase) && s.SourceId == parts[1]))
+            yield return $"configuredTables: '{key}' is not a source of {parts[0]} in the Log Baseline.";
+        if (mark is null)
+            yield return $"configuredTables: {key}: the value is null.";
+        else if (mark.Note is { Length: > MaxNoteLength })
+            yield return $"configuredTables: {key}: the note can be at most {MaxNoteLength} characters.";
     }
 
     public const int MaxExpectations = 500;

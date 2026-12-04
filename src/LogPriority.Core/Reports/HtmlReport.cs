@@ -60,11 +60,12 @@ public static class HtmlReport
         [TableStatuses.NotCollected] = "Not collected",
         [TableStatuses.NotMeasured] = "Not measured",
         [TableStatuses.NotApplicable] = "Not applicable",
+        [TableStatuses.Configured] = "Configured, no data",
     };
 
     /// <summary>Attention first, as the Tables view sorts.</summary>
     private static readonly string[] StatusAttention =
-        [TableStatuses.Stale, TableStatuses.NotCollected, TableStatuses.NotMeasured, TableStatuses.Active, TableStatuses.NotApplicable];
+        [TableStatuses.Stale, TableStatuses.NotCollected, TableStatuses.NotMeasured, TableStatuses.Configured, TableStatuses.Active, TableStatuses.NotApplicable];
 
     private static readonly Dictionary<string, string> ApplicabilityText = new()
     {
@@ -196,7 +197,8 @@ public static class HtmlReport
             var c = s.Connectors;
             var r = s.Recommendations;
             _b.Append("<section id=\"summary\">\n<h2>Summary</h2>\n<div class=\"tiles\">\n");
-            var layerSub = layer.Stale > 0 ? $"{layer.Stale} of them stale; {layer.NotCollected} not collected" : $"{layer.NotCollected} not collected";
+            var ofThem = new[] { (layer.Stale, "stale"), (layer.Configured, "configured without data") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}").ToList();
+            var layerSub = (ofThem.Count > 0 ? $"{string.Join(", ", ofThem)} of them; " : "") + $"{layer.NotCollected} not collected";
             if (layer.PartialSources > 0)
                 layerSub = $"{layer.Covered} with data, {layer.PartialSources} short of log sources; " + layerSub;
             Tile($"{LayerText.GetValueOrDefault(_a.Inputs.Layer, _a.Inputs.Layer)} layer", Of(layer.Effective, layer.Applicable, layer.Percent), layerSub);
@@ -212,7 +214,7 @@ public static class HtmlReport
             _b.Append("</div>\n");
             var st = s.StatusCounts;
             _b.Append("<p>Tables assessed: ")
-              .Append(E($"{st.Active} active, {st.Stale} stale, {st.NotCollected} not collected, {st.NotMeasured} not measured, {st.NotApplicable} not applicable."))
+              .Append(E($"{st.Active} active, {st.Stale} stale, {st.Configured} configured without data (marked by you), {st.NotCollected} not collected, {st.NotMeasured} not measured, {st.NotApplicable} not applicable."))
               .Append(" Coverage counts the tables of connectors in use or expected; not-measured tables are never counted as a gap.</p>\n");
             if (s.Sources.Expectations > 0)
                 _b.Append("<p>").Append(E($"Expected log sources set for {s.Sources.Expectations} table{(s.Sources.Expectations == 1 ? "" : "s")}: " +
@@ -242,11 +244,11 @@ public static class HtmlReport
 
             _b.Append("<h3>Coverage per baseline layer</h3>\n<p class=\"sub\">The Log Baseline's layers are cumulative")
               .Append(s.Layers.Profile is null ? "" : "; your profile's layer stands on its own")
-              .Append(". Covered = active + stale, of the applicable tables (covered + not collected).")
+              .Append(". Covered = active + stale + configured (no data, but you marked ingestion as configured), of the applicable tables (covered + not collected).")
               .Append(_partial ? " Effective counts a table with fewer log sources than expected for its share; the share column uses it." : "")
               .Append("</p>\n");
             StatusLegend();
-            _b.Append("<table class=\"grid\"><thead><tr><th>Layer</th><th class=\"bar-col\">Tables by status</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th>")
+            _b.Append("<table class=\"grid\"><thead><tr><th>Layer</th><th class=\"bar-col\">Tables by status</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th><th class=\"num\">of which configured</th>")
               .Append("<th class=\"num\">Not collected</th><th class=\"num\">Applicable</th>").Append(EffectiveHeader()).Append("<th class=\"num\">Share</th><th class=\"num\">Not measured</th>")
               .Append("<th class=\"num\">To confirm</th><th class=\"num\">Not applicable</th><th class=\"num\">Unknown</th><th class=\"num\">Tables</th></tr></thead><tbody>\n");
             foreach (var (key, l) in Layers())
@@ -254,10 +256,10 @@ public static class HtmlReport
                 var head = key == _a.Inputs.Layer ? " class=\"is-headline\"" : "";
                 _b.Append("<tr").Append(head).Append("><td class=\"primary\">").Append(E(LayerText[key])).Append(key == _a.Inputs.Layer ? " <span class=\"tag\">headline</span>" : "")
                   .Append("</td><td>");
-                Bar(l.Total, (l.Covered - l.Stale, "active"), (l.Stale, "stale"), (l.NotCollected, "missing"), (l.NotMeasured, "unmeasured"),
+                Bar(l.Total, (l.Covered - l.Stale - l.Configured, "active"), (l.Configured, "configured"), (l.Stale, "stale"), (l.NotCollected, "missing"), (l.NotMeasured, "unmeasured"),
                     (l.NeedsConfirmation, "confirm"), (l.NotApplicable, "na"), (l.Unknown, "unknown"));
                 _b.Append("</td>");
-                Nums(l.Covered, l.Stale, l.NotCollected, l.Applicable);
+                Nums(l.Covered, l.Stale, l.Configured, l.NotCollected, l.Applicable);
                 EffectiveCell(l.Effective);
                 _b.Append("<td class=\"num\">").Append(E(l.Applicable > 0 ? Pct(l.Percent) : "—")).Append("</td>");
                 Nums(l.NotMeasured, l.NeedsConfirmation, l.NotApplicable, l.Unknown, l.Total);
@@ -266,7 +268,7 @@ public static class HtmlReport
             _b.Append("</tbody></table>\n");
 
             _b.Append("<h3>Coverage per domain</h3>\n<p class=\"sub\">Primary tables and shared-table sources of connectors in use or expected, per taxonomy domain of the Log Baseline.</p>\n")
-              .Append("<table class=\"grid\"><thead><tr><th>Domain</th><th class=\"bar-col\">Applicable tables</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th>")
+              .Append("<table class=\"grid\"><thead><tr><th>Domain</th><th class=\"bar-col\">Applicable tables</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th><th class=\"num\">of which configured</th>")
               .Append("<th class=\"num\">Not collected</th><th class=\"num\">Applicable</th>").Append(EffectiveHeader()).Append("<th class=\"num\">Share</th><th class=\"num\">Not measured</th><th class=\"num\">Connectors with gaps</th></tr></thead><tbody>\n");
             foreach (var d in s.Domains)
             {
@@ -275,9 +277,9 @@ public static class HtmlReport
                 if (none)
                     _b.Append("<span class=\"muted\">no applicable sources</span>");
                 else
-                    Bar(d.Applicable, (d.Covered - d.Stale, "active"), (d.Stale, "stale"), (d.NotCollected, "missing"));
+                    Bar(d.Applicable, (d.Covered - d.Stale - d.Configured, "active"), (d.Configured, "configured"), (d.Stale, "stale"), (d.NotCollected, "missing"));
                 _b.Append("</td>");
-                Nums(d.Covered, d.Stale, d.NotCollected, d.Applicable);
+                Nums(d.Covered, d.Stale, d.Configured, d.NotCollected, d.Applicable);
                 EffectiveCell(d.Effective);
                 _b.Append("<td class=\"num\">").Append(E(none ? "—" : Pct(d.Percent))).Append("</td>");
                 Nums(d.NotMeasured, d.ConnectorsWithGaps);
@@ -286,13 +288,13 @@ public static class HtmlReport
             _b.Append("</tbody></table>\n");
 
             _b.Append("<h3>Coverage per value rule</h3>\n<p class=\"sub\">The same tables split by the Log Baseline's value rule: gaps in C1 to C3 weigh more than gaps in C6 to C8.</p>\n")
-              .Append("<table class=\"grid\"><thead><tr><th>Rule</th><th>Meaning</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th>")
+              .Append("<table class=\"grid\"><thead><tr><th>Rule</th><th>Meaning</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th><th class=\"num\">of which configured</th>")
               .Append("<th class=\"num\">Not collected</th><th class=\"num\">Applicable</th>").Append(EffectiveHeader()).Append("<th class=\"num\">Share</th><th class=\"num\">Not measured</th></tr></thead><tbody>\n");
             foreach (var v in s.ValueRules)
             {
                 _b.Append(v.Applicable == 0 ? "<tr class=\"is-muted\">" : "<tr>").Append("<td class=\"primary mono\">").Append(E(v.Rule)).Append("</td><td>")
                   .Append(E(ValueRules.GetValueOrDefault(v.Rule, ""))).Append("</td>");
-                Nums(v.Covered, v.Stale, v.NotCollected, v.Applicable);
+                Nums(v.Covered, v.Stale, v.Configured, v.NotCollected, v.Applicable);
                 EffectiveCell(v.Effective);
                 _b.Append("<td class=\"num\">").Append(E(v.Applicable == 0 ? "—" : Pct(v.Percent))).Append("</td>");
                 Nums(v.NotMeasured);
@@ -339,7 +341,7 @@ public static class HtmlReport
         private void StatusLegend()
         {
             _b.Append("<p class=\"legend\">");
-            foreach (var (css, text) in new[] { ("active", "Active"), ("stale", "Stale"), ("missing", "Not collected"), ("unmeasured", "Not measured"),
+            foreach (var (css, text) in new[] { ("active", "Active"), ("configured", "Configured, no data"), ("stale", "Stale"), ("missing", "Not collected"), ("unmeasured", "Not measured"),
                          ("confirm", "To confirm"), ("na", "Not applicable"), ("unknown", "Unknown") })
                 _b.Append("<span><i class=\"sw sw-").Append(css).Append("\"></i>").Append(text).Append("</span>");
             _b.Append("</p>\n");
@@ -539,20 +541,20 @@ public static class HtmlReport
                 ("Not in use", c => c.Applicability == ApplicabilityStates.NotInUse, "You marked these not in use: excluded from coverage and recommendations."),
             };
 
-            _b.Append("<table class=\"grid\"><thead><tr><th>Connector</th><th>State</th><th>Domains</th><th>Layer</th><th class=\"num\">Active</th><th class=\"num\">Stale</th>")
+            _b.Append("<table class=\"grid\"><thead><tr><th>Connector</th><th>State</th><th>Domains</th><th>Layer</th><th class=\"num\">Active</th><th class=\"num\">Configured</th><th class=\"num\">Stale</th>")
               .Append("<th class=\"num\">Not collected</th><th class=\"num\">Not measured</th><th class=\"num\">Not applicable</th></tr></thead><tbody>\n");
             foreach (var (title, match, _) in groups)
             {
                 var list = Connectors(match);
                 if (list.Count == 0)
                     continue;
-                _b.Append("<tr class=\"group\"><th colspan=\"9\">").Append(E($"{title} ({list.Count})")).Append("</th></tr>\n");
+                _b.Append("<tr class=\"group\"><th colspan=\"10\">").Append(E($"{title} ({list.Count})")).Append("</th></tr>\n");
                 foreach (var c in list)
                 {
                     _b.Append("<tr><td class=\"primary\"><a href=\"#").Append(Anchor(c.Name)).Append("\">").Append(E(c.Name)).Append("</a></td><td>").Append(E(StateText(c))).Append("</td><td>")
                       .Append(E(string.Join(", ", c.DomainIds.Select(d => _domains.GetValueOrDefault(d, d))))).Append("</td><td>")
                       .Append(E(c.Layer is null ? "—" : LayerText.GetValueOrDefault(c.Layer, c.Layer))).Append("</td>");
-                    Nums(c.Tables.Active, c.Tables.Stale, c.Tables.NotCollected, c.Tables.NotMeasured, c.Tables.NotApplicable);
+                    Nums(c.Tables.Active, c.Tables.Configured, c.Tables.Stale, c.Tables.NotCollected, c.Tables.NotMeasured, c.Tables.NotApplicable);
                     _b.Append("</tr>\n");
                 }
             }
@@ -626,7 +628,7 @@ public static class HtmlReport
             {
                 _b.Append("<tr><td class=\"primary mono\">").Append(E(t.Name)).Append("</td><td><span class=\"st st-").Append(E(t.Status)).Append("\"><i></i>")
                   .Append(E(StatusText.GetValueOrDefault(t.Status, t.Status))).Append("</span>");
-                if (t.StatusReason is { Length: > 0 } reason && t.Status is not TableStatuses.Active)
+                if (t.StatusReason is { Length: > 0 } reason)
                     _b.Append("<div class=\"muted small\">").Append(E(reason)).Append("</div>");
                 _b.Append("</td><td>").Append(E(t.Layer is null ? "—" : LayerText.GetValueOrDefault(t.Layer, t.Layer))).Append("</td><td class=\"mono\">").Append(E(t.ValueRule ?? "—"))
                   .Append("</td><td>").Append(E($"{(t.Shared ? "—" : Tier(t.Tier))} → {Tier(t.RecommendedTier)}")).Append("</td><td class=\"num\">")
@@ -818,6 +820,7 @@ public static class HtmlReport
         .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin: 6px 0; }
         .legend > span { display: inline-flex; align-items: center; gap: 5px; }
         .sw { display: inline-block; width: 12px; height: 10px; border-radius: 2px; }
+        .sw-configured { background: repeating-linear-gradient(90deg, var(--st-active) 0 2px, #fff 2px 4px); }
         .sw-active { background: var(--st-active); } .sw-stale { background: var(--st-stale); } .sw-missing { background: var(--st-missing); }
         .sw-unmeasured { background: repeating-linear-gradient(45deg, var(--st-unmeasured) 0 2px, #fff 2px 4px); }
         .sw-confirm { background: var(--st-confirm); } .sw-na { background: var(--st-na); }
@@ -827,6 +830,7 @@ public static class HtmlReport
         .st-active > i { background: var(--st-active); } .st-stale > i { background: var(--st-stale); } .st-not-collected > i { background: var(--st-missing); }
         .st-not-measured > i { background: repeating-linear-gradient(45deg, var(--st-unmeasured) 0 2px, #fff 2px 4px); border: 1px solid var(--st-unmeasured); }
         .st-not-applicable > i { background: var(--st-na); }
+        .st-configured > i { background: repeating-linear-gradient(90deg, var(--st-active) 0 2px, #fff 2px 4px); border: 1px solid var(--st-active); }
         .connector { margin: 14px 0 18px; break-inside: avoid-page; }
         .matrix { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 14px; }
         .tactic { border-top: 2px solid var(--line); padding-top: 4px; break-inside: avoid; }

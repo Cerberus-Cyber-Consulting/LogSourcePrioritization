@@ -27,12 +27,13 @@ const TIER_RULES = {
 // ---------------------------------------------------------------- labels (status never rests on colour alone: icon + text)
 const STATUS_LOOK = {
   active: { icon: 'circle-check', text: 'Active' },
+  configured: { icon: 'clipboard-check', text: 'Configured, no data' },
   stale: { icon: 'clock-alert', text: 'Stale' },
   'not-collected': { icon: 'circle-off', text: 'Not collected' },
   'not-measured': { icon: 'circle-question-mark', text: 'Not measured' },
   'not-applicable': { icon: 'circle-minus', text: 'Not applicable' },
 };
-const STATUS_ORDER = ['active', 'stale', 'not-collected', 'not-measured', 'not-applicable'];
+const STATUS_ORDER = ['active', 'configured', 'stale', 'not-collected', 'not-measured', 'not-applicable'];
 // ATT&CK data components (summary.attack.components): the same tones as the table statuses.
 const ATTACK_LOOK = {
   covered: { cls: 'is-active', icon: 'circle-check', text: 'Covered' },
@@ -42,7 +43,7 @@ const ATTACK_LOOK = {
 };
 const ATTACK_ORDER = ['not-covered', 'not-measured', 'covered', 'not-applicable'];
 // Default sort of the Tables grid: what needs attention first.
-const STATUS_ATTENTION = ['stale', 'not-collected', 'not-measured', 'active', 'not-applicable'];
+const STATUS_ATTENTION = ['stale', 'not-collected', 'not-measured', 'configured', 'active', 'not-applicable'];
 const APPLICABILITY_LOOK = {
   'in-use': { icon: 'plug', text: 'In use' },
   expected: { icon: 'layers', text: 'Expected' },
@@ -86,7 +87,7 @@ window.LspViews = () => ({
   saveState: { busy: false, error: null, message: null, assessing: false },
   recView: { tab: 'security', kind: '', domain: '', priority: '', text: '', showDismissed: false, open: {}, dismissing: null, reason: '', reasonError: null },
   tableView: { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false,
-    sort: 'status', dir: 'asc', selected: null, limit: 100, classify: null, classifyError: null, expect: null, expectError: null },
+    sort: 'status', dir: 'asc', selected: null, limit: 100, classify: null, classifyError: null, expect: null, expectError: null, mark: null, markError: null },
   sourceView: { text: '', open: {}, groups: { questions: true, 'in-use': true, expected: true, 'not-in-use': true } },
   indexHelp: false,
   attackFilter: 'all',
@@ -132,8 +133,9 @@ window.LspViews = () => ({
    */
   coverageText(x) {
     if (!x.applicable) return 'no applicable sources';
-    if (!x.partialSources) return this.ofText(x.covered, x.applicable, x.percent);
-    return `${this.fmtInt(x.effective)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)} (${this.fmtInt(x.covered)} with data, ${x.partialSources} short of log sources)`;
+    const configured = x.configured ? ` · ${this.fmtInt(x.configured)} configured, no data` : '';
+    if (!x.partialSources) return this.ofText(x.covered, x.applicable, x.percent) + configured;
+    return `${this.fmtInt(x.effective)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)} (${this.fmtInt(x.covered)} with data, ${x.partialSources} short of log sources)${configured}`;
   },
   statusLook: s => STATUS_LOOK[s] ?? { icon: 'circle', text: s },
   applicabilityLook: s => APPLICABILITY_LOOK[s] ?? { icon: 'circle', text: s },
@@ -199,7 +201,8 @@ window.LspViews = () => ({
     const layer = s.layers[layerKey];
     const c = s.connectors;
     const r = s.recommendations;
-    const short = layer.partialSources ? ` · ${this.fmtInt(layer.covered)} with data, ${layer.partialSources} short of log sources` : '';
+    const short = (layer.partialSources ? ` · ${this.fmtInt(layer.covered)} with data, ${layer.partialSources} short of log sources` : '')
+      + (layer.configured ? ` · ${this.fmtInt(layer.configured)} configured by you, no data` : '');
     return [
       { key: 'layer', label: layerKey === 'profile' ? `Profile: ${this.assessment.inputs.profile?.name ?? ''}` : `${this.layerLabel(layerKey)} layer`,
         value: layer.applicable ? `${this.fmtInt(layer.partialSources ? layer.effective : layer.covered)} of ${this.fmtInt(layer.applicable)}` : '—',
@@ -218,7 +221,7 @@ window.LspViews = () => ({
     ];
   },
   layerValues(l) {
-    return { active: l.covered - l.stale, stale: l.stale, notCollected: l.notCollected, notMeasured: l.notMeasured,
+    return { active: l.covered - l.stale - (l.configured ?? 0), configured: l.configured ?? 0, stale: l.stale, notCollected: l.notCollected, notMeasured: l.notMeasured,
       needsConfirmation: l.needsConfirmation, notApplicable: l.notApplicable, unknown: l.unknown };
   },
   get layerRows() {
@@ -236,7 +239,7 @@ window.LspViews = () => ({
     return (this.summary?.domains ?? []).map(d => ({
       key: d.id, label: d.label, sub: d.applicable ? `${this.coverageText(d)}${d.connectorsWithGaps ? ` · ${d.connectorsWithGaps} with gaps` : ''}` : 'no applicable sources',
       muted: !d.applicable, raw: d,
-      values: { active: d.covered - d.stale, stale: d.stale, notCollected: d.notCollected, notMeasured: d.notMeasured },
+      values: { active: d.covered - d.stale - (d.configured ?? 0), configured: d.configured ?? 0, stale: d.stale, notCollected: d.notCollected, notMeasured: d.notMeasured },
     }));
   },
   /** Thin meter parts in percent of the row's measured total. */
@@ -244,7 +247,7 @@ window.LspViews = () => ({
     const total = row.covered + row.notCollected + (row.notMeasured ?? 0);
     if (!total) return [];
     const part = (cls, n) => ({ cls, width: `${(n / total) * 100}%`, n });
-    return [part('st-active', row.covered - row.stale), part('st-stale', row.stale), part('st-missing', row.notCollected), part('st-unmeasured', row.notMeasured ?? 0)].filter(p => p.n > 0);
+    return [part('st-active', row.covered - row.stale - (row.configured ?? 0)), part('st-configured', row.configured ?? 0), part('st-stale', row.stale), part('st-missing', row.notCollected), part('st-unmeasured', row.notMeasured ?? 0)].filter(p => p.n > 0);
   },
   attackLook: s => ATTACK_LOOK[s] ?? { cls: '', icon: 'circle', text: s },
   /** Filter buttons with their counts; only states that occur. */
@@ -283,20 +286,20 @@ window.LspViews = () => ({
 
   renderCoverageCharts() {
     if (this.route.view !== 'coverage' || !this.assessment) return;
-    const layerParts = ['active', 'stale', 'notCollected', 'notMeasured', 'needsConfirmation', 'notApplicable', 'unknown'];
+    const layerParts = ['active', 'configured', 'stale', 'notCollected', 'notMeasured', 'needsConfirmation', 'notApplicable', 'unknown'];
     const layers = this.layerRows;
     RHCharts.statusBars(document.getElementById('chart-layers'), layers, layerParts,
       (row, part) => this.openTables({ layer: layers[row].key, ...this.partFilter(part) }),
       { ariaLabel: `Layer coverage. ${layers.map(r => `${r.label}: ${r.sub}`).join('. ')}` });
     const domains = this.domainRows;
-    RHCharts.statusBars(document.getElementById('chart-domains'), domains, ['active', 'stale', 'notCollected', 'notMeasured'],
+    RHCharts.statusBars(document.getElementById('chart-domains'), domains, ['active', 'configured', 'stale', 'notCollected', 'notMeasured'],
       (row, part) => this.openTables({ domain: domains[row].key, counted: '1', ...this.partFilter(part) }),
       { ariaLabel: `Domain coverage. ${domains.map(r => `${r.label}: ${r.sub}`).join('. ')}` });
   },
   /** A chart segment as Tables filters. */
   partFilter(part) {
     return {
-      active: { status: 'active' }, stale: { status: 'stale' }, notCollected: { status: 'not-collected' }, notMeasured: { status: 'not-measured' },
+      active: { status: 'active' }, configured: { status: 'configured' }, stale: { status: 'stale' }, notCollected: { status: 'not-collected' }, notMeasured: { status: 'not-measured' },
       needsConfirmation: { applicability: 'needs-confirmation' }, notApplicable: { status: 'not-applicable' }, unknown: { applicability: 'unknown' },
     }[part] ?? {};
   },
@@ -371,7 +374,7 @@ window.LspViews = () => ({
   },
   /** Counted in coverage: what the domain and value-rule figures count (lsp-assessment §5). */
   isCounted: t => t.classification === 'primary' && !t.baselineStatus && ['in-use', 'expected'].includes(t.applicability)
-    && !(t.platform && !['active', 'stale'].includes(t.status)),
+    && !(t.platform && !['active', 'stale', 'configured'].includes(t.status)),
   get filteredTables() {
     const v = this.tableView;
     const text = v.text.trim().toLowerCase();
@@ -415,6 +418,7 @@ window.LspViews = () => ({
     this.tableView.selected = this.tableView.selected === name ? null : name;
     this.tableView.classify = null;
     this.tableView.expect = null;
+    this.tableView.mark = null;
   },
   /** The baseline's record (from /api/baseline), or the custom classification for an overridden table. */
   baselineRecord(name) {
@@ -487,13 +491,45 @@ window.LspViews = () => ({
     if (this.tableView.expect?.key === key) this.tableView.expect = null;
     return this.saveApplicability(doc => { if (doc.expectedSources) delete doc.expectedSources[key]; }, `Removed the expected number for ${title}.`);
   },
+  // ---- "ingestion is configured" marks (applicability.json configuredTables; the engine decides the status)
+  savedMark(key) { return this.docs.applicability?.configuredTables?.[key] ?? null; },
+  /** Opens the form for a table name or a shared-table source key ("CommonSecurityLog:fortigate"). */
+  startMark(key, title = key) {
+    this.tableView.markError = null;
+    this.tableView.mark = { key, title, note: this.savedMark(key)?.note ?? '' };
+    this.$nextTick(() => requestAnimationFrame(() => document.getElementById('mark-note')?.focus()));
+  },
+  async submitMark() {
+    const f = this.tableView.mark;
+    if (!f) return;
+    const note = String(f.note ?? '').trim().slice(0, 500);
+    const ok = await this.saveApplicability(doc => {
+      doc.configuredTables ??= {};
+      doc.configuredTables[f.key] = { ...(note ? { note } : {}), decidedAt: isoNow() };
+    }, `Marked ${f.title} as configured for ingestion.`);
+    if (ok) this.tableView.mark = null;
+    else this.tableView.markError = this.saveState.error;
+  },
+  removeMark(key, title = key) {
+    if (this.tableView.mark?.key === key) this.tableView.mark = null;
+    return this.saveApplicability(doc => { if (doc.configuredTables) delete doc.configuredTables[key]; }, `Removed the configured mark of ${title}.`);
+  },
+  /** What the mark does for this status, in one sentence. */
+  markText(status) {
+    switch (status) {
+      case 'configured': return 'No data in the window, but you marked ingestion as configured: it counts as covered and is shown apart from tables with data.';
+      case 'active': return 'You marked ingestion as configured. The table receives data, so the mark only keeps it from showing as stale when it goes quiet.';
+      case 'not-applicable': return 'You marked ingestion as configured, but its connector is marked not in use: the connector decision wins.';
+      default: return 'You marked ingestion as configured.';
+    }
+  },
   exportTables() {
     downloadCsv(`tables-${this.tenant}.csv`,
-      ['Table', 'Connector', 'Domain', 'Layer', 'Classification', 'Value rule', 'Tier rule', 'Applicability', 'Status', 'Status reason', 'Tier', 'Recommended tier',
+      ['Table', 'Connector', 'Domain', 'Layer', 'Classification', 'Value rule', 'Tier rule', 'Applicability', 'Status', 'Status reason', 'Marked configured', 'Tier', 'Recommended tier',
         'Retention days', 'Recommended retention days', 'Baseline volume', 'Baseline volume driver', 'Billable GB', 'Rows', 'Last data (UTC)', 'Workspaces', 'Findings',
         'Log sources counted', 'Log sources expected', 'Log sources sending', 'Log source share'],
       this.filteredTables.map(t => [t.name, t.connector, this.domainLabel(t.domainId), t.layer, t.classification, t.valueRule, t.tierRule, t.applicability,
-        t.status, t.statusReason, t.tier, t.recommendedTier, t.effectiveRetentionDays, t.recommendedRetentionDays, t.volumeClass, t.volumeDriver, t.billableGb, t.rows, t.lastSeen,
+        t.status, t.statusReason, t.markedConfigured ? 'yes' : '', t.tier, t.recommendedTier, t.effectiveRetentionDays, t.recommendedRetentionDays, t.volumeClass, t.volumeDriver, t.billableGb, t.rows, t.lastSeen,
         t.workspaces.join('; '), t.findings.join('; '),
         (t.sources?.counts ?? []).map(c => `${c.label}: ${c.seen == null ? 'not counted' : `${c.recent} in ${c.recentDays} days, ${c.seen} in ${c.days} days`}`).join('; '),
         t.sources?.expected?.count, t.sources?.expected?.reporting, t.sources?.expected?.share]));
@@ -621,14 +657,14 @@ window.LspViews = () => ({
   },
   statusLine(c) {
     const t = c.tables;
-    return [t.active && `${t.active} active`, t.stale && `${t.stale} stale`, t['not-collected'] && `${t['not-collected']} not collected`,
+    return [t.active && `${t.active} active`, t.configured && `${t.configured} configured, no data`, t.stale && `${t.stale} stale`, t['not-collected'] && `${t['not-collected']} not collected`,
       t['not-measured'] && `${t['not-measured']} not measured`, t['not-applicable'] && `${t['not-applicable']} not applicable`]
       .filter(Boolean).join(' · ') || `${c.catalogTables} table${c.catalogTables === 1 ? '' : 's'} in the baseline`;
   },
   exportSources() {
-    downloadCsv(`sources-${this.tenant}.csv`, ['Connector', 'Applicability', 'Set by', 'Reason', 'Note', 'Domains', 'Layer', 'Active', 'Stale', 'Not collected', 'Not measured', 'Catalog tables'],
+    downloadCsv(`sources-${this.tenant}.csv`, ['Connector', 'Applicability', 'Set by', 'Reason', 'Note', 'Domains', 'Layer', 'Active', 'Configured, no data', 'Stale', 'Not collected', 'Not measured', 'Catalog tables'],
       (this.assessment?.connectors ?? []).map(c => [c.name, c.applicability, c.by, c.reason, c.note, c.domainIds.join('; '), c.layer,
-        c.tables.active, c.tables.stale, c.tables['not-collected'], c.tables['not-measured'], c.catalogTables]));
+        c.tables.active, c.tables.configured ?? 0, c.tables.stale, c.tables['not-collected'], c.tables['not-measured'], c.catalogTables]));
   },
 
   // ------------------------------------------------------------ baseline view

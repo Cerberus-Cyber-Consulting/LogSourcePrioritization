@@ -22,6 +22,7 @@ const RHCharts = (() => {
    */
   const STATUS_PARTS = [
     { key: 'active', label: 'Active', token: '--rh-st-active', sw: 'st-active' },
+    { key: 'configured', label: 'Configured, no data', token: '--rh-st-active', sw: 'st-configured', hatch: Math.PI / 2 },
     { key: 'stale', label: 'Stale', token: '--rh-st-stale', sw: 'st-stale' },
     { key: 'notCollected', label: 'Not collected', token: '--rh-st-missing', sw: 'st-missing' },
     { key: 'notMeasured', label: 'Not measured', token: '--rh-st-unmeasured', sw: 'st-unmeasured', hatch: Math.PI / 4 },
