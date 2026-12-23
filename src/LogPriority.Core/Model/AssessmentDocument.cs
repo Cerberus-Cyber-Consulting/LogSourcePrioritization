@@ -84,6 +84,14 @@ public sealed record ProfileCoverage
 
     /// <summary>Security recommendations (not dismissed) with this profile.</summary>
     public required RecommendationCounts Recommendations { get; init; }
+
+    /// <summary>
+    /// A compared profile's layer tables as that profile's own run assessed them (status, applicability and
+    /// fields can differ from the main profile's), for the Tables view. Absent for the main profile: its
+    /// tables are the document's <c>tables</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<AssessedTable>? Tables { get; init; }
 }
 
 /// <summary>

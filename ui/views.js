@@ -86,7 +86,7 @@ window.LspViews = () => ({
   pending: {},          // connector → { state: 'in-use' | 'not-in-use' | 'clear', note }
   saveState: { busy: false, error: null, message: null, assessing: false },
   recView: { tab: 'security', kind: '', domain: '', priority: '', text: '', showDismissed: false, open: {}, dismissing: null, reason: '', reasonError: null },
-  tableView: { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false,
+  tableView: { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false, applies: false,
     sort: 'status', dir: 'asc', selected: null, limit: 100, classify: null, classifyError: null, expect: null, expectError: null, mark: null, markError: null },
   sourceView: { text: '', open: {}, groups: { questions: true, 'in-use': true, expected: true, 'not-in-use': true } },
   indexHelp: false,
@@ -136,7 +136,7 @@ window.LspViews = () => ({
     if (!x.applicable) return 'no applicable sources';
     const configured = x.configured ? ` · ${this.fmtInt(x.configured)} configured, no data` : '';
     if (!x.partialSources) return this.ofText(x.covered, x.applicable, x.percent) + configured;
-    return `${this.fmtInt(x.effective)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)} (${this.fmtInt(x.covered)} with data, ${x.partialSources} short of log sources)${configured}`;
+    return `${this.fmtInt(x.effective)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)} (${this.fmtInt(x.covered)} covered, ${x.partialSources} short of log sources)${configured}`;
   },
   statusLook: s => STATUS_LOOK[s] ?? { icon: 'circle', text: s },
   applicabilityLook: s => APPLICABILITY_LOOK[s] ?? { icon: 'circle', text: s },
@@ -173,9 +173,10 @@ window.LspViews = () => ({
     const params = new URLSearchParams(this.route.param ?? '');
     if (this.route.view === 'tables') {
       const t = this.tableView;
-      Object.assign(t, { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false, selected: null, limit: 100 });
+      Object.assign(t, { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false, applies: false, selected: null, limit: 100 });
       for (const key of ['text', 'status', 'domain', 'layer', 'rule', 'applicability', 'finding', 'tier', 'volume']) if (params.has(key)) t[key] = params.get(key);
       t.counted = params.get('counted') === '1';
+      t.applies = params.get('applies') === '1';
       if (params.has('table')) t.selected = params.get('table');
     }
     if (this.route.view === 'recommendations') {
@@ -202,7 +203,7 @@ window.LspViews = () => ({
     const layer = s.layers[layerKey];
     const c = s.connectors;
     const r = s.recommendations;
-    const short = (layer.partialSources ? ` · ${this.fmtInt(layer.covered)} with data, ${layer.partialSources} short of log sources` : '')
+    const short = (layer.partialSources ? ` · ${this.fmtInt(layer.covered)} covered, ${layer.partialSources} short of log sources` : '')
       + (layer.configured ? ` · ${this.fmtInt(layer.configured)} configured by you, no data` : '');
     return [
       { key: 'layer', label: layerKey === 'profile' ? `Profile: ${this.assessment.inputs.profile?.name ?? ''}` : `${this.layerLabel(layerKey)} layer`,
@@ -255,6 +256,8 @@ window.LspViews = () => ({
       await apiSend('PUT', `/api/tenants/${encodeURIComponent(this.tenant)}/settings`, { defaults: { profile: id, compareProfiles: compare } });
       this.tenants = (await getJson('/api/tenants')) ?? this.tenants;
       await this.loadTenant(this.tenant);
+      // Its layer becomes the main profile's layer: keep showing it in Tables.
+      if (this.tableView.layer === `compare:${id}`) this.tableView.layer = 'profile';
       if (this.docs.inventory && !this.jobRunning) await this.startJob('assess');
       this.coverageMessage = 'Main profile changed. Assessing again; the figures update when the job is done.';
     } catch (err) {
@@ -315,8 +318,10 @@ window.LspViews = () => ({
     const layerParts = ['active', 'configured', 'stale', 'notCollected', 'notMeasured', 'needsConfirmation', 'notApplicable', 'unknown'];
     const layers = this.layerRows;
     RHCharts.statusBars(document.getElementById('chart-layers'), layers, layerParts,
-      // A compared profile's tables are not in this assessment: its row has no table list.
-      (row, part) => { if (!layers[row].compared) this.openTables({ layer: layers[row].key, ...this.partFilter(part) }); },
+      // A compared profile's row opens its own layer tables (profiles[].tables), as assessed with that profile.
+      // Status segments count only tables whose connector applies (in use or expected): the list does the same.
+      (row, part) => this.openTables({ layer: layers[row].key, ...this.partFilter(part),
+        ...(['active', 'configured', 'stale', 'notCollected', 'notMeasured'].includes(part) ? { applies: '1' } : {}) }),
       { ariaLabel: `Layer coverage. ${layers.map(r => `${r.label}: ${r.sub}`).join('. ')}` });
     const domains = this.domainRows;
     RHCharts.statusBars(document.getElementById('chart-domains'), domains, ['active', 'configured', 'stale', 'notCollected', 'notMeasured'],
@@ -384,13 +389,19 @@ window.LspViews = () => ({
   // ------------------------------------------------------------ tables
   /** Facet options with counts over all reported tables (not the filtered ones, so a choice never hides the others). */
   facet(key) {
-    const tables = this.assessment?.tables ?? [];
+    const tables = this.tableRows;
     const count = fn => tables.filter(fn).length;
     switch (key) {
       case 'status': return STATUS_ORDER.map(s => ({ value: s, text: STATUS_LOOK[s].text, n: count(t => t.status === s) })).filter(o => o.n);
       case 'domain': return (this.summary?.domains ?? []).map(d => ({ value: d.id, text: d.label, n: count(t => t.domainId === d.id) })).filter(o => o.n);
-      case 'layer': return ['minimum', 'recommended', 'plus'].map(l => ({ value: l, text: `${LAYER_LABELS[l]} layer`, n: count(t => t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[l]) }))
-        .concat(this.assessment?.inputs.profile ? [{ value: 'profile', text: `${this.profileLabel(this.assessment.inputs.profile)} layer`, n: count(t => t.inProfileLayer) }] : []);
+      case 'layer': {
+        // Always over the main assessment's tables, plus each compared profile's own layer tables.
+        const main = this.assessment?.tables ?? [];
+        const inMain = fn => main.filter(fn).length;
+        return ['minimum', 'recommended', 'plus'].map(l => ({ value: l, text: `${LAYER_LABELS[l]} layer`, n: inMain(t => t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[l]) }))
+          .concat(this.assessment?.inputs.profile ? [{ value: 'profile', text: `${this.profileLabel(this.assessment.inputs.profile)} layer`, n: inMain(t => t.inProfileLayer) }] : [])
+          .concat(this.comparedProfiles.filter(p => p.tables?.length).map(p => ({ value: `compare:${p.id}`, text: `Compared: ${p.name} layer`, n: p.tables.length })));
+      }
       case 'rule': return Object.keys(VALUE_RULES).map(r => ({ value: r, text: r, n: count(t => t.valueRule === r) })).filter(o => o.n);
       case 'applicability': return Object.keys(APPLICABILITY_LOOK).map(a => ({ value: a, text: APPLICABILITY_LOOK[a].text, n: count(t => t.applicability === a) })).filter(o => o.n);
       case 'finding': return Object.keys(FINDING_LABELS).map(f => ({ value: f, text: FINDING_LABELS[f], n: count(t => t.findings.includes(f)) })).filter(o => o.n);
@@ -402,15 +413,18 @@ window.LspViews = () => ({
   /** Counted in coverage: what the domain and value-rule figures count (lsp-assessment §5). */
   isCounted: t => t.classification === 'primary' && !t.baselineStatus && ['in-use', 'expected'].includes(t.applicability)
     && !(t.platform && !['active', 'stale', 'configured'].includes(t.status)),
+  /** What a layer's status figures count: a table of a connector in use or expected, not a platform table without data (Coverage.LayerOf). */
+  applies: t => ['in-use', 'expected'].includes(t.applicability) && !(t.platform && !['active', 'stale', 'configured'].includes(t.status)),
   get filteredTables() {
     const v = this.tableView;
     const text = v.text.trim().toLowerCase();
     const keywords = this.connectorKeywords;
-    const rows = (this.assessment?.tables ?? []).filter(t =>
+    const compared = !!this.tableProfile;
+    const rows = this.tableRows.filter(t =>
       (!v.status || t.status === v.status) && (!v.domain || t.domainId === v.domain)
-      && (!v.layer || (v.layer === 'profile' ? t.inProfileLayer : t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[v.layer])) && (!v.rule || t.valueRule === v.rule)
+      && (!v.layer || compared || (v.layer === 'profile' ? t.inProfileLayer : t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[v.layer])) && (!v.rule || t.valueRule === v.rule)
       && (!v.applicability || t.applicability === v.applicability) && (!v.finding || t.findings.includes(v.finding))
-      && (!v.tier || t.tier === v.tier) && (!v.volume || t.volumeClass === v.volume) && (!v.counted || this.isCounted(t))
+      && (!v.tier || t.tier === v.tier) && (!v.volume || t.volumeClass === v.volume) && (!v.counted || this.isCounted(t)) && (!v.applies || this.applies(t))
       && (!text || t.name.toLowerCase().includes(text) || t.connector.toLowerCase().includes(text)
           || (keywords.get(t.connector) ?? []).some(k => k.includes(text))));
     const dir = v.dir === 'desc' ? -1 : 1;
@@ -426,10 +440,10 @@ window.LspViews = () => ({
   },
   get filtersActive() {
     const v = this.tableView;
-    return !!(v.text || v.status || v.domain || v.layer || v.rule || v.applicability || v.finding || v.tier || v.volume || v.counted);
+    return !!(v.text || v.status || v.domain || v.layer || v.rule || v.applicability || v.finding || v.tier || v.volume || v.counted || v.applies);
   },
   clearTableFilters() {
-    Object.assign(this.tableView, { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false, limit: 100 });
+    Object.assign(this.tableView, { text: '', status: '', domain: '', layer: '', rule: '', applicability: '', finding: '', tier: '', volume: '', counted: false, applies: false, limit: 100 });
   },
   sortTables(key) {
     const v = this.tableView;
@@ -439,8 +453,17 @@ window.LspViews = () => ({
   ariaSort(key) { return this.tableView.sort === key ? (this.tableView.dir === 'asc' ? 'ascending' : 'descending') : 'none'; },
   get selectedTable() {
     const name = this.tableView.selected;
-    return name ? (this.assessment?.tables ?? []).find(t => t.name === name) ?? null : null;
+    return name ? this.tableRows.find(t => t.name === name) ?? null : null;
   },
+  /** The compared profile whose layer the Tables view shows (layer=compare:<id>), else null. */
+  get tableProfile() {
+    const layer = this.tableView.layer ?? '';
+    return layer.startsWith('compare:') ? this.comparedProfiles.find(p => `compare:${p.id}` === layer) ?? null : null;
+  },
+  /** The rows of the Tables view: a compared profile's layer tables as assessed with it, else the assessment's tables. */
+  get tableRows() { return this.tableProfile ? this.tableProfile.tables ?? [] : this.assessment?.tables ?? []; },
+  /** The profile the rows on screen were assessed with: a compared one, else the main one (null without a profile). */
+  get rowProfile() { return this.tableProfile ?? this.assessment?.inputs.profile ?? null; },
   selectTable(name) {
     this.tableView.selected = this.tableView.selected === name ? null : name;
     this.tableView.classify = null;

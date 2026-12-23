@@ -291,7 +291,8 @@
               <tbody><template x-for="p in assessedProfiles" :key="p.id"><tr>
                 <td class="is-primary"><a :href="`#/profiles/id=${encodeURIComponent(p.id)}`" x-text="p.name"></a>
                   <span class="cell-sub" x-text="`${p.main ? 'main' : 'compared'} · ${p.layerTables} in its layer · ${p.changedTables} changed · ${p.addedTables} added`"></span></td>
-                <td class="is-num" x-text="p.layer ? `${fmtInt(p.layer.covered)} of ${fmtInt(p.layer.applicable)}` : 'no layer'"></td>
+                <td class="is-num"><a x-show="p.layer" :href="`#/tables/layer=${encodeURIComponent(p.main ? 'profile' : `compare:${p.id}`)}`" :title="`List the tables of the layer of ${p.name}`"
+                    x-text="p.layer ? `${fmtInt(p.layer.covered)} of ${fmtInt(p.layer.applicable)}` : ''"></a><span x-show="!p.layer">no layer</span></td>
                 <td class="is-num" x-text="p.layer?.applicable ? pctText(p.layer.percent) : '—'"></td>
                 <td class="is-num" x-text="p.index.value == null ? '—' : `${p.index.value.toFixed(2)} (${fmtInt(p.index.coveredWeight)} of ${fmtInt(p.index.applicableWeight)})`"></td>
                 <td class="is-num" x-text="`${p.recommendations.p1} P1 · ${p.recommendations.p2} P2 · ${p.recommendations.p3} P3`"></td>
@@ -560,13 +561,22 @@
             <label class="rh-select"><select x-model="tableView.finding" aria-label="Finding"><option value="">Any finding</option>
               <template x-for="o in facet('finding')" :key="o.value"><option :value="o.value" x-text="`${o.text} (${o.n})`" :selected="o.value === tableView.finding"></option></template></select></label>
             <button type="button" class="rh-chip tone-info" x-show="tableView.counted" @click="tableView.counted = false" title="Only the tables that count in the domain and value-rule figures"><i x-icon="'x'"></i>Counted in coverage</button>
+            <button type="button" class="rh-chip tone-info" x-show="tableView.applies" @click="tableView.applies = false" title="Only tables of connectors in use or expected: what a layer's status figures count"><i x-icon="'x'"></i>Connector applies</button>
             <div class="filter-end">
-              <span class="rh-small" x-text="`${filteredTables.length} of ${assessment.tables.length} tables`"></span>
+              <span class="rh-small" x-text="`${filteredTables.length} of ${tableRows.length} tables`"></span>
               <button type="button" class="rh-link" x-show="filtersActive" @click="clearTableFilters()">Clear filters</button>
               <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportTables()"><i x-icon="'download'"></i>CSV</button>
             </div>
           </div>
         </section>
+
+        <template x-if="tableProfile">
+          <div class="rh-banner is-info" role="status"><i x-icon="'sliders-horizontal'"></i>
+            <div><b x-text="`The layer of compared profile ${tableProfile.name}`"></b>, as assessed with that profile: its own expected connectors and field changes,
+              so applicability and status can differ from the main profile's. Recommendations stay those of the main profile.
+              <button type="button" class="rh-link" x-show="canWrite" @click="makeMainProfile(tableProfile.id)">Make it the main profile</button></div>
+          </div>
+        </template>
 
         <div class="tables-layout" :class="{ 'has-detail': selectedTable }">
           <section class="rh-panel rh-panel--flush">
@@ -591,7 +601,7 @@
                       <td class="is-primary"><span class="rh-mono" x-text="t.name"></span><span class="cell-sub" x-text="t.connector"></span></td>
                       <td><span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span></td>
                       <td x-show="!selectedTable"><span x-text="t.layer ? layerLabel(t.layer) : '—'"></span>
-                        <span class="cell-sub" x-show="t.inProfileLayer || t.profileAdded || t.profileChanges" x-text="[t.inProfileLayer ? `in the layer of profile ${assessment.inputs.profile?.name ?? ''}` : null, t.profileAdded ? 'added by profile' : t.profileChanges ? 'changed by profile' : null].filter(Boolean).join(' · ')"></span></td>
+                        <span class="cell-sub" x-show="t.inProfileLayer || t.profileAdded || t.profileChanges" x-text="[t.inProfileLayer ? `in the layer of profile ${rowProfile?.name ?? ''}` : null, t.profileAdded ? 'added by profile' : t.profileChanges ? 'changed by profile' : null].filter(Boolean).join(' · ')"></span></td>
                       <td class="col-x" x-text="t.valueRule ?? '—'" :title="ruleMeaning(t.valueRule)"></td>
                       <td x-show="!selectedTable" x-text="domainLabel(t.domainId)"></td>
                       <td class="col-x"><span x-text="t.tier ? tierLabel(t.tier) : '—'" :class="{ 'is-short': t.findings.includes('detection-gap') }"></span><span class="arrow">→</span><span x-text="tierLabel(t.recommendedTier)"></span></td>
@@ -621,19 +631,19 @@
                 <span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span>
                 <span class="rh-st" :class="`is-${t.applicability}`"><i x-icon="applicabilityLook(t.applicability).icon"></i><span x-text="`Connector ${applicabilityLook(t.applicability).text.toLowerCase()}`"></span></span>
                 <span class="rh-st is-expected" x-show="t.overridden"><i x-icon="'pencil'"></i>Your classification</span>
-                <span class="rh-st is-expected" x-show="t.inProfileLayer"><i x-icon="'sliders-horizontal'"></i><span x-text="`In the layer of profile ${assessment.inputs.profile?.name ?? ''}`"></span></span>
+                <span class="rh-st is-expected" x-show="t.inProfileLayer"><i x-icon="'sliders-horizontal'"></i><span x-text="`In the layer of profile ${rowProfile?.name ?? ''}`"></span></span>
                 <span class="rh-st is-expected" x-show="t.platform"><i x-icon="'layers'"></i>Platform table</span>
                 <span class="rh-st is-expected" x-show="t.xdrNative"><i x-icon="'shield'"></i>Defender XDR</span>
               </div>
 
               <section class="detail-block">
-                <h3 x-text="t.overridden ? 'Your classification says' : t.profileAdded ? `Profile ${assessment.inputs.profile?.name ?? ''} says (added table)` : t.profileChanges ? `The Log Baseline, as changed by profile ${assessment.inputs.profile?.name ?? ''}, says` : 'The Log Baseline says'"></h3>
+                <h3 x-text="t.overridden ? 'Your classification says' : t.profileAdded ? `Profile ${rowProfile?.name ?? ''} says (added table)` : t.profileChanges ? `The Log Baseline, as changed by profile ${rowProfile?.name ?? ''}, says` : 'The Log Baseline says'"></h3>
                 <template x-if="t.profileChanges && !t.overridden">
                   <div class="rh-banner is-info rh-mb"><i x-icon="'sliders-horizontal'"></i>
-                    <div><b x-text="`Changed by profile ${assessment.inputs.profile?.name ?? ''}:`"></b>
+                    <div><b x-text="`Changed by profile ${rowProfile?.name ?? ''}:`"></b>
                       <ul class="plan-items"><template x-for="f in t.profileChanges" :key="f"><li>
                         <span class="rh-mono" x-text="f"></span>: Log Baseline <span x-text="baselineValue(t.name, f)"></span> → yours <b x-text="profileValue(t, f)"></b></li></template></ul>
-                      <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">Edit the profile</a></div></div>
+                      <a :href="`#/profiles/id=${encodeURIComponent(rowProfile?.id ?? '')}`">Edit the profile</a></div></div>
                 </template>
                 <dl class="rh-status">
                   <dt>Classification</dt><dd x-text="`${t.classification}${t.valueRule ? ' · ' + t.valueRule : ''}`"></dd>
@@ -849,6 +859,7 @@
           <span>Baseline: <a :href="baselineRepoUrl" target="_blank" rel="noopener" x-text="attributionLine"></a> (<a :href="ccByUrl" target="_blank" rel="noopener">license</a>).
             Statuses and findings are Log Source Prioritization's own conclusions from the inventory.</span>
           <p x-show="profileLine"><i x-icon="'sliders-horizontal'"></i> <span x-text="profileLine"></span>. <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">The profile</a></p>
+          <p x-show="tableProfile"><i x-icon="'sliders-horizontal'"></i> <span x-text="`${tableProfile?.attribution ?? ''}. Compared only.`"></span> <a :href="`#/profiles/id=${encodeURIComponent(tableProfile?.id ?? '')}`">The profile</a></p>
         </footer>
       </div>
     </template>

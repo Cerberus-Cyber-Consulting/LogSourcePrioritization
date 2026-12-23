@@ -81,10 +81,10 @@ public static class AssessOperation
         return $"{label} layer {Covered(layer.Covered, layer.Effective, layer.PartialSources)} of {layer.Applicable} tables covered{Percent(layer.Percent)}";
     }
 
-    /// <summary>"10", or "9.5 (10 with data, 1 short of log sources)" when a table has fewer log sources than expected: the percentage uses the effective figure.</summary>
+    /// <summary>"10", or "9.5 (10 covered, 1 short of log sources)" when a table has fewer log sources than expected: the percentage uses the effective figure.</summary>
     private static string Covered(int covered, double effective, int partial) =>
         partial == 0 ? covered.ToString(CultureInfo.InvariantCulture)
-            : $"{effective.ToString("0.#", CultureInfo.InvariantCulture)} ({covered} with data, {partial} short of log sources)";
+            : $"{effective.ToString("0.#", CultureInfo.InvariantCulture)} ({covered} covered, {partial} short of log sources)";
 
     private static string Percent(double? percent) =>
         percent is { } p ? $" ({p.ToString("0.#", CultureInfo.InvariantCulture)} %)" : "";

@@ -83,6 +83,7 @@ public static class AssessmentEngine
         Layer = run.Summary.Layers.Profile,
         Index = run.Summary.Index,
         Recommendations = run.Summary.Recommendations,
+        Tables = isMain ? null : run.Tables.Where(t => t.InProfileLayer == true).ToList(),
     };
 
     /// <summary>Volume classes and drivers whose tables legitimately go quiet for days: data anywhere in the window counts as active.</summary>

@@ -29,6 +29,8 @@ public sealed class ConfiguredTableTests
 
     private static AssessedTable Table(AssessmentDocument a, string name) => a.Tables.Single(t => t.Name == name);
     private static string Serialize(AssessmentDocument a) => JsonSerializer.Serialize(a, Json.Options);
+    private static double? Pct(double covered, int applicable) =>
+        applicable == 0 ? null : Math.Round(100.0 * covered / applicable, 1, MidpointRounding.AwayFromZero);
 
     private static InventoryDocument OfficeActivityEmpty() =>
         new InventoryBuilder().Usage("SigninLogs").Usage("AuditLogs").Defined("OfficeActivity").Build();
@@ -56,6 +58,30 @@ public sealed class ConfiguredTableTests
         Assert.Equal(1, marked.Connectors.Single(c => c.Name == "Microsoft 365").Tables.Configured);
         Assert.True(marked.Summary.Index.CoveredWeight > without.Summary.Index.CoveredWeight);
         Assert.Equal(without.Summary.Index.ApplicableWeight, marked.Summary.Index.ApplicableWeight);
+    }
+
+    [Fact]
+    public void Configured_tables_count_in_the_percentage_not_only_in_covered()
+    {
+        // Minimum: 2 with data, 3 marked without data (one of them with expected log sources), 3 without data.
+        var inventory = new InventoryBuilder().Usage("SigninLogs").Usage("AuditLogs")
+            .Defined("AADRiskyUsers").Defined("AADUserRiskEvents").Defined("SecurityAlert").Defined("SecurityIncident")
+            .Defined("AzureActivity").Defined("OfficeActivity").Build();
+        var marks = Mark("AzureActivity", "OfficeActivity", "AADRiskyUsers") with
+        {
+            ExpectedSources = new() { ["AzureActivity"] = new SourceExpectation { Dimension = "subscriptions", Count = 4, DecidedAt = At } },
+        };
+        var a = Assess(inventory, marks);
+
+        var layer = a.Summary.Layers.Minimum;
+        Assert.Equal(3, layer.Configured);
+        Assert.Equal(layer.Covered, layer.Effective);
+        Assert.Equal(0, layer.PartialSources);
+        Assert.Equal(Pct(layer.Covered, layer.Applicable), layer.Percent);
+        foreach (var d in a.Summary.Domains.Where(d => d.Configured > 0))
+            Assert.Equal((d.Covered, Pct(d.Covered, d.Applicable)), (d.Effective, d.Percent));
+        foreach (var r in a.Summary.ValueRules.Where(r => r.Configured > 0))
+            Assert.Equal((r.Covered, Pct(r.Covered, r.Applicable)), (r.Effective, r.Percent));
     }
 
     [Fact]

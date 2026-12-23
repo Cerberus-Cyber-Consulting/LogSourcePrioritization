@@ -625,7 +625,12 @@
           "addedTables": { "$ref": "#/$defs/count" },
           "layer": { "$ref": "#/$defs/layerCoverage", "description": "The profile's own layer; absent when its layer is empty" },
           "index": { "$ref": "#/properties/summary/properties/index" },
-          "recommendations": { "$ref": "#/properties/summary/properties/recommendations" }
+          "recommendations": { "$ref": "#/properties/summary/properties/recommendations" },
+          "tables": {
+            "type": "array",
+            "description": "A compared profile's layer tables as its own run assessed them, for the Tables view; absent for the main profile (its tables are the document's tables)",
+            "items": { "$ref": "#/properties/tables/items" }
+          }
         },
         "required": [ "id", "name", "main", "sha256", "attribution", "layerTables", "changedTables", "addedTables", "index", "recommendations" ],
         "additionalProperties": false
