@@ -161,10 +161,12 @@ public static class HtmlReport
             Meta("Assessed", Date(_a.AssessedAt));
             Meta("Inventory collected", Date(i.InventoryCollectedAt));
             Meta("Activity window", $"{i.ActivityDays} days; recent {i.RecentDays} days; Defender XDR {i.XdrActivityDays} days");
-            Meta("Headline layer", LayerText.GetValueOrDefault(i.Layer, i.Layer));
+            Meta("Headline layer", i.Layer == BaselineLayers.Profile && i.Profile is { } headline ? $"Profile: {headline.Name}" : LayerText.GetValueOrDefault(i.Layer, i.Layer));
             Meta("Baseline", $"{_a.Baseline.Attribution} (revision {Short(_a.Baseline.Revision)})");
             if (i.Profile is { } profile)
                 Meta("Profile", profile.Attribution);
+            foreach (var compared in (_a.Profiles ?? []).Where(p => !p.Main))
+                Meta("Compared with", compared.Attribution);
             if (_a.Techniques is { } t)
                 Meta("MITRE ATT&CK", $"Enterprise {t.Version}");
             if (input.Tenant?.TenantId is { } tenantId)
@@ -243,7 +245,7 @@ public static class HtmlReport
             _b.Append("<section id=\"coverage\">\n<h2>Coverage details</h2>\n");
 
             _b.Append("<h3>Coverage per baseline layer</h3>\n<p class=\"sub\">The Log Baseline's layers are cumulative")
-              .Append(s.Layers.Profile is null ? "" : "; your profile's layer stands on its own")
+              .Append(s.Layers.Profile is null && !(_a.Profiles?.Any(p => p.Layer is not null) ?? false) ? "" : "; a profile's layer stands on its own, and a compared profile's row is assessed as if it were the main profile")
               .Append(". Covered = active + stale + configured (no data, but you marked ingestion as configured), of the applicable tables (covered + not collected).")
               .Append(_partial ? " Effective counts a table with fewer log sources than expected for its share; the share column uses it." : "")
               .Append("</p>\n");
@@ -251,10 +253,10 @@ public static class HtmlReport
             _b.Append("<table class=\"grid\"><thead><tr><th>Layer</th><th class=\"bar-col\">Tables by status</th><th class=\"num\">Covered</th><th class=\"num\">of which stale</th><th class=\"num\">of which configured</th>")
               .Append("<th class=\"num\">Not collected</th><th class=\"num\">Applicable</th>").Append(EffectiveHeader()).Append("<th class=\"num\">Share</th><th class=\"num\">Not measured</th>")
               .Append("<th class=\"num\">To confirm</th><th class=\"num\">Not applicable</th><th class=\"num\">Unknown</th><th class=\"num\">Tables</th></tr></thead><tbody>\n");
-            foreach (var (key, l) in Layers())
+            foreach (var (key, label, l) in Layers())
             {
                 var head = key == _a.Inputs.Layer ? " class=\"is-headline\"" : "";
-                _b.Append("<tr").Append(head).Append("><td class=\"primary\">").Append(E(LayerText[key])).Append(key == _a.Inputs.Layer ? " <span class=\"tag\">headline</span>" : "")
+                _b.Append("<tr").Append(head).Append("><td class=\"primary\">").Append(E(label)).Append(key == _a.Inputs.Layer ? " <span class=\"tag\">headline</span>" : "")
                   .Append("</td><td>");
                 Bar(l.Total, (l.Covered - l.Stale - l.Configured, "active"), (l.Configured, "configured"), (l.Stale, "stale"), (l.NotCollected, "missing"), (l.NotMeasured, "unmeasured"),
                     (l.NeedsConfirmation, "confirm"), (l.NotApplicable, "na"), (l.Unknown, "unknown"));
@@ -328,14 +330,17 @@ public static class HtmlReport
                 _b.Append("<td class=\"num\">").Append(N(effective, "0.#")).Append("</td>");
         }
 
-        private IEnumerable<(string Key, LayerCoverage Layer)> Layers()
+        /// <summary>The Log Baseline's layers, the main profile's layer, then each compared profile's (labels as in ui/views.js).</summary>
+        private IEnumerable<(string Key, string Label, LayerCoverage Layer)> Layers()
         {
             var l = _a.Summary.Layers;
-            yield return (BaselineLayers.Minimum, l.Minimum);
-            yield return (BaselineLayers.Recommended, l.Recommended);
-            yield return (BaselineLayers.Plus, l.Plus);
+            yield return (BaselineLayers.Minimum, LayerText[BaselineLayers.Minimum], l.Minimum);
+            yield return (BaselineLayers.Recommended, LayerText[BaselineLayers.Recommended], l.Recommended);
+            yield return (BaselineLayers.Plus, LayerText[BaselineLayers.Plus], l.Plus);
             if (l.Profile is { } profile)
-                yield return (BaselineLayers.Profile, profile);
+                yield return (BaselineLayers.Profile, $"Profile: {_a.Inputs.Profile?.Name}", profile);
+            foreach (var compared in (_a.Profiles ?? []).Where(p => !p.Main && p.Layer is not null))
+                yield return ($"compare:{compared.Id}", $"Profile: {compared.Name} (compared)", compared.Layer!);
         }
 
         private void StatusLegend()
@@ -699,6 +704,8 @@ public static class HtmlReport
               .Append(E(BaselineAttribution.Changes)).Append(" ").Append(E(BaselineAttribution.Caveat)).Append("</p>\n");
             if (_a.Inputs.Profile is { } profile)
                 _b.Append("<p>").Append(E(profile.Attribution)).Append("</p>\n");
+            foreach (var compared in (_a.Profiles ?? []).Where(p => !p.Main))
+                _b.Append("<p>").Append(E(compared.Attribution)).Append(" (compared)</p>\n");
 
             if (_a.Techniques is { } t)
             {

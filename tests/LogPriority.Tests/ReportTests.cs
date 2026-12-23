@@ -194,6 +194,25 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public void Profiles_are_named_and_a_compared_profile_has_its_own_row_and_attribution()
+    {
+        var a = Demo();
+        var layer = a.Summary.Layers.Recommended;
+        var compared = new ProfileCoverage
+        {
+            Id = "other", Name = "Other <policy>", Main = false, Sha256 = new string('0', 64),
+            Attribution = "Profile 'Other <policy>', adapted from the Log Baseline", LayerTables = 3,
+            Layer = layer with { Covered = 2, Applicable = 3, Percent = 66.7 }, Index = a.Summary.Index, Recommendations = a.Summary.Recommendations,
+        };
+        var html = Render(a with { Profiles = [compared] });
+
+        Assert.Contains("Profile: Other &lt;policy&gt; (compared)", html);
+        Assert.Contains("Profile &#39;Other &lt;policy&gt;&#39;, adapted from the Log Baseline (compared)", html);
+        Assert.Contains("a compared profile's row is assessed as if it were the main profile", html.Replace("&#39;", "'", StringComparison.Ordinal));
+        Assert.DoesNotContain("your profile", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Operation_refuses_an_unknown_or_unassessed_tenant()
     {
         CopyDemo("fresh", withAssessment: false);

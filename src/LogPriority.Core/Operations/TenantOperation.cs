@@ -96,7 +96,12 @@ public static class TenantOperation
             ProbeLowCostPlans = asked.ProbeLowCostPlans ?? current.ProbeLowCostPlans,
             // "" clears the profile (back to the Log Baseline as published); null keeps the current one.
             Profile = asked.Profile is null ? current.Profile : asked.Profile.Length == 0 ? null : asked.Profile,
+            // [] clears the compared profiles; null keeps the current ones.
+            CompareProfiles = asked.CompareProfiles ?? current.CompareProfiles,
         };
+        // The main profile is never compared with itself; empty means none.
+        var compare = (defaults.CompareProfiles ?? []).Where(id => id != defaults.Profile).Distinct(StringComparer.Ordinal).ToList();
+        defaults = defaults with { CompareProfiles = compare.Count > 0 ? compare : null };
         if (defaults.ActivityDays is < 1 or > 90)
             throw Bad("The activity window must be 1 to 90 days.");
         if (defaults.RecentDays < 1 || defaults.RecentDays > defaults.ActivityDays)
@@ -108,6 +113,11 @@ public static class TenantOperation
             throw Bad($"The baseline layer must be one of {string.Join(", ", BaselineLayers.Selectable)}, got '{defaults.BaselineLayer}'.");
         if (defaults.Profile is not null && !new ProfileStore(store.DataRoot).Exists(defaults.Profile))
             throw Bad($"There is no profile '{defaults.Profile}'. Create it on the Profiles page first.");
+        if (compare.Count > TenantDefaults.MaxCompareProfiles)
+            throw Bad($"Compare with at most {TenantDefaults.MaxCompareProfiles} profiles; {compare.Count} are selected.");
+        var missing = compare.Where(id => !ProfileStore.IsValidId(id) || !new ProfileStore(store.DataRoot).Exists(id)).ToList();
+        if (missing.Count > 0)
+            throw Bad($"There is no profile {string.Join(", ", missing.Select(id => $"'{id}'"))} to compare with. Create it on the Profiles page first.");
         if (defaults.BaselineLayer == BaselineLayers.Profile && defaults.Profile is null)
             throw Bad("The profile layer needs a profile: select one, or headline a Log Baseline layer.");
 

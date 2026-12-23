@@ -608,6 +608,28 @@
       },
       "required": [ "version", "notice", "scopes", "unmatchedBaselineComponents" ],
       "additionalProperties": false
+    },
+    "profiles": {
+      "type": "array",
+      "description": "Every profile the tenant is assessed against: the main one first (the rest of the document is about it), then the compared ones in the order of the settings, each assessed as if it were the main profile. Absent when no profile is used.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+          "name": { "type": "string" },
+          "main": { "type": "boolean", "description": "The headline, tables and recommendations use the main profile; the others are compared only" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "attribution": { "type": "string", "description": "Names the Log Baseline as the source and says that the profile changed it (CC BY 4.0)" },
+          "layerTables": { "$ref": "#/$defs/count" },
+          "changedTables": { "$ref": "#/$defs/count" },
+          "addedTables": { "$ref": "#/$defs/count" },
+          "layer": { "$ref": "#/$defs/layerCoverage", "description": "The profile's own layer; absent when its layer is empty" },
+          "index": { "$ref": "#/properties/summary/properties/index" },
+          "recommendations": { "$ref": "#/properties/summary/properties/recommendations" }
+        },
+        "required": [ "id", "name", "main", "sha256", "attribution", "layerTables", "changedTables", "addedTables", "index", "recommendations" ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [ "schemaVersion", "alias", "assessedAt", "baseline", "inputs", "summary", "connectors", "tables", "sharedSources", "unmatched",

@@ -47,6 +47,43 @@ public sealed record AssessmentDocument
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AttackTechniques? Techniques { get; init; }
+
+    /// <summary>
+    /// Every profile the tenant is assessed against: the main one first (the rest of this document is about it),
+    /// then the compared ones in the order of the settings, each assessed as if it were the main profile.
+    /// Absent when no profile is used.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProfileCoverage>? Profiles { get; init; }
+}
+
+/// <summary>One profile's figures: its own layer and the coverage index, with the attribution (CC BY 4.0: it changes the Log Baseline).</summary>
+public sealed record ProfileCoverage
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>The main profile: the headline, tables and recommendations use it. The others are compared only.</summary>
+    public bool Main { get; init; }
+
+    public required string Sha256 { get; init; }
+
+    /// <summary>"Profile 'X', adapted from the Log Baseline v0.5.1 by Truls (infernux.no), CC BY 4.0: 3 tables changed, …".</summary>
+    public required string Attribution { get; init; }
+
+    public int LayerTables { get; init; }
+    public int ChangedTables { get; init; }
+    public int AddedTables { get; init; }
+
+    /// <summary>The profile's own layer; absent when its layer is empty.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LayerCoverage? Layer { get; init; }
+
+    /// <summary>The coverage index with the profile's value rules.</summary>
+    public required CoverageIndex Index { get; init; }
+
+    /// <summary>Security recommendations (not dismissed) with this profile.</summary>
+    public required RecommendationCounts Recommendations { get; init; }
 }
 
 /// <summary>

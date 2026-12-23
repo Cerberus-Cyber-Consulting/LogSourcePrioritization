@@ -773,7 +773,7 @@ public sealed class StaticServer : IDisposable
         await SendJsonAsync(response, new { folder = _profiles.Folder, profiles = list });
     }
 
-    /// <summary>Profile id → aliases of the tenants (in the data folder) that select it.</summary>
+    /// <summary>Profile id → aliases of the tenants (in the data folder) that select it, as main profile or to compare with.</summary>
     private Dictionary<string, List<string>> TenantsByProfile()
     {
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -781,7 +781,9 @@ public sealed class StaticServer : IDisposable
         {
             try
             {
-                if (_store.TryRead<TenantDocument>(alias, Documents.Tenant)?.Defaults?.Profile is { } id)
+                var defaults = _store.TryRead<TenantDocument>(alias, Documents.Tenant)?.Defaults;
+                var ids = (defaults?.Profile is { } main ? [main] : Array.Empty<string>()).Concat(defaults?.CompareProfiles ?? []).Distinct(StringComparer.Ordinal);
+                foreach (var id in ids)
                     (result.TryGetValue(id, out var list) ? list : result[id] = new List<string>()).Add(alias);
             }
             catch (LogPriorityException)
@@ -856,7 +858,7 @@ public sealed class StaticServer : IDisposable
             {
                 if (TenantsByProfile().TryGetValue(id, out var users))
                 {
-                    SendError(response, 409, $"Profile '{id}' is used by {string.Join(", ", users)}. Select another profile for them in Settings first.");
+                    SendError(response, 409, $"Profile '{id}' is used by {string.Join(", ", users)}. Select another profile for them in Settings, or stop comparing with it, first.");
                     return;
                 }
                 await _writeLock.WaitAsync();

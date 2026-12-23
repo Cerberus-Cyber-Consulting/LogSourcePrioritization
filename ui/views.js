@@ -90,6 +90,7 @@ window.LspViews = () => ({
     sort: 'status', dir: 'asc', selected: null, limit: 100, classify: null, classifyError: null, expect: null, expectError: null, mark: null, markError: null },
   sourceView: { text: '', open: {}, groups: { questions: true, 'in-use': true, expected: true, 'not-in-use': true } },
   indexHelp: false,
+  coverageMessage: null, // result of "Make main" on the Coverage page
   attackFilter: 'all',
   themeChoice: 'system',
 
@@ -108,7 +109,7 @@ window.LspViews = () => ({
   get attributionLine() { return this.assessment?.baseline.attribution ?? this.baseline?.attribution.line ?? 'Log Baseline by Truls (infernux.no), CC BY 4.0'; },
   /** With a profile: "Profile 'X', adapted from the Log Baseline v0.5.1 by …: 3 tables changed, …" (CC BY 4.0: say it was changed). */
   get profileLine() { return this.assessment?.inputs.profile?.attribution ?? null; },
-  /** The Log Baseline's own value of a field, for "changed by your profile" lines. */
+  /** The Log Baseline's own value of a field, for "changed by the profile" lines. */
   baselineValue(table, field) {
     const t = this.baseline?.tables.find(x => x.tableName === table);
     if (!t) return '—';
@@ -224,16 +225,41 @@ window.LspViews = () => ({
     return { active: l.covered - l.stale - (l.configured ?? 0), configured: l.configured ?? 0, stale: l.stale, notCollected: l.notCollected, notMeasured: l.notMeasured,
       needsConfirmation: l.needsConfirmation, notApplicable: l.notApplicable, unknown: l.unknown };
   },
+  /** The Log Baseline's layers, the main profile's layer, then each compared profile's layer (assessed as if it were the main one). */
   get layerRows() {
     const s = this.summary;
     if (!s) return [];
-    return ['minimum', 'recommended', 'plus', ...(s.layers.profile ? ['profile'] : [])].map(key => {
+    const rows = ['minimum', 'recommended', 'plus', ...(s.layers.profile ? ['profile'] : [])].map(key => {
       const l = s.layers[key];
-      const name = key === 'profile' ? 'Your profile' : this.layerLabel(key);
+      const name = key === 'profile' ? this.profileLabel(this.assessment.inputs.profile) : this.layerLabel(key);
       return { key, label: `${name}${key === this.assessment.inputs.layer ? ' (selected)' : ''}`,
         sub: `${this.coverageText(l)} · ${l.total} tables`, strong: key === this.assessment.inputs.layer,
         values: this.layerValues(l), raw: l };
     });
+    for (const p of this.comparedProfiles.filter(x => x.layer))
+      rows.push({ key: `compare:${p.id}`, label: `Compared: ${p.name}`, sub: `${this.coverageText(p.layer)} · ${p.layer.total} tables`,
+        strong: false, values: this.layerValues(p.layer), raw: p.layer, compared: p });
+    return rows;
+  },
+  /** "Profile: Contoso policy": a profile is always shown by its name. */
+  profileLabel(p) { return p ? `Profile: ${p.name}` : 'Profile'; },
+  /** Every profile the tenant is assessed against (main first), from assessment.profiles. */
+  get assessedProfiles() { return this.assessment?.profiles ?? []; },
+  get comparedProfiles() { return this.assessedProfiles.filter(p => !p.main); },
+  /** Make a compared profile the main one: the previous main profile is compared instead, then assess again. */
+  async makeMainProfile(id) {
+    const d = this.docs.tenant?.defaults ?? {};
+    const compare = [...(d.profile ? [d.profile] : []), ...(d.compareProfiles ?? [])].filter(x => x !== id);
+    this.coverageMessage = null;
+    try {
+      await apiSend('PUT', `/api/tenants/${encodeURIComponent(this.tenant)}/settings`, { defaults: { profile: id, compareProfiles: compare } });
+      this.tenants = (await getJson('/api/tenants')) ?? this.tenants;
+      await this.loadTenant(this.tenant);
+      if (this.docs.inventory && !this.jobRunning) await this.startJob('assess');
+      this.coverageMessage = 'Main profile changed. Assessing again; the figures update when the job is done.';
+    } catch (err) {
+      this.coverageMessage = `Could not change the main profile: ${err.message}`;
+    }
   },
   get domainRows() {
     return (this.summary?.domains ?? []).map(d => ({
@@ -289,7 +315,8 @@ window.LspViews = () => ({
     const layerParts = ['active', 'configured', 'stale', 'notCollected', 'notMeasured', 'needsConfirmation', 'notApplicable', 'unknown'];
     const layers = this.layerRows;
     RHCharts.statusBars(document.getElementById('chart-layers'), layers, layerParts,
-      (row, part) => this.openTables({ layer: layers[row].key, ...this.partFilter(part) }),
+      // A compared profile's tables are not in this assessment: its row has no table list.
+      (row, part) => { if (!layers[row].compared) this.openTables({ layer: layers[row].key, ...this.partFilter(part) }); },
       { ariaLabel: `Layer coverage. ${layers.map(r => `${r.label}: ${r.sub}`).join('. ')}` });
     const domains = this.domainRows;
     RHCharts.statusBars(document.getElementById('chart-domains'), domains, ['active', 'configured', 'stale', 'notCollected', 'notMeasured'],
@@ -363,7 +390,7 @@ window.LspViews = () => ({
       case 'status': return STATUS_ORDER.map(s => ({ value: s, text: STATUS_LOOK[s].text, n: count(t => t.status === s) })).filter(o => o.n);
       case 'domain': return (this.summary?.domains ?? []).map(d => ({ value: d.id, text: d.label, n: count(t => t.domainId === d.id) })).filter(o => o.n);
       case 'layer': return ['minimum', 'recommended', 'plus'].map(l => ({ value: l, text: `${LAYER_LABELS[l]} layer`, n: count(t => t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[l]) }))
-        .concat(this.assessment?.inputs.profile ? [{ value: 'profile', text: 'Your profile layer', n: count(t => t.inProfileLayer) }] : []);
+        .concat(this.assessment?.inputs.profile ? [{ value: 'profile', text: `${this.profileLabel(this.assessment.inputs.profile)} layer`, n: count(t => t.inProfileLayer) }] : []);
       case 'rule': return Object.keys(VALUE_RULES).map(r => ({ value: r, text: r, n: count(t => t.valueRule === r) })).filter(o => o.n);
       case 'applicability': return Object.keys(APPLICABILITY_LOOK).map(a => ({ value: a, text: APPLICABILITY_LOOK[a].text, n: count(t => t.applicability === a) })).filter(o => o.n);
       case 'finding': return Object.keys(FINDING_LABELS).map(f => ({ value: f, text: FINDING_LABELS[f], n: count(t => t.findings.includes(f)) })).filter(o => o.n);
