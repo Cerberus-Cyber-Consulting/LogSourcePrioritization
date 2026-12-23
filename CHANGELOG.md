@@ -11,6 +11,16 @@ into its GitHub Release.
 
 ### Changed
 
+## [0.1.0-beta.6] - 2026-12-23
+
+Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,
+unmodified, and an extract of MITRE ATT&CK® Enterprise 20.1, both unchanged since 0.1.0-beta.1.
+
+### Changed
+
+- Coverage: the layer and domain charts grow with their rows, so compared profiles no longer squeeze the
+  labels onto each other and away from their bars.
+
 ## [0.1.0-beta.5] - 2026-12-23
 
 Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,
