@@ -244,7 +244,7 @@
             <div class="rh-panel-head"><div>
               <div class="rh-eyebrow">Baseline layers</div><h2 class="rh-h2">Coverage per layer</h2>
               <div class="rh-panel-sub">The tables of each layer by status; the Log Baseline's layers are cumulative<span x-show="summary.layers.profile || comparedProfiles.length">, a profile's layer stands on its own</span><span x-show="comparedProfiles.length"> (a compared profile is assessed as if it were the main one)</span>.
-                Coverage counts the tables of connectors in use or expected. Select a segment to list its tables.</div>
+                Coverage counts the tables of connectors in use or expected; covered = active + stale + configured. Select a segment to list its tables.</div>
             </div></div>
             <div id="chart-layers" class="rh-chart cov-chart-layers"></div>
             <details class="plan-batch chart-twin">
@@ -574,7 +574,9 @@
           <div class="rh-banner is-info" role="status"><i x-icon="'sliders-horizontal'"></i>
             <div><b x-text="`The layer of compared profile ${tableProfile.name}`"></b>, as assessed with that profile: its own expected connectors and field changes,
               so applicability and status can differ from the main profile's. Recommendations stay those of the main profile.
-              <button type="button" class="rh-link" x-show="canWrite" @click="makeMainProfile(tableProfile.id)">Make it the main profile</button></div>
+              <button type="button" class="rh-link" x-show="canWrite" @click="makeMainProfile(tableProfile.id)">Make it the main profile</button>
+              <span x-show="!tableProfile.tables">This assessment was made before the tables of compared profiles were kept, so none are listed.
+                <button type="button" class="rh-link" x-show="canWrite" :disabled="jobRunning" @click="assessAgain()">Assess again</button> to list them.</span></div>
           </div>
         </template>
 

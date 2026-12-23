@@ -134,7 +134,8 @@ window.LspViews = () => ({
    */
   coverageText(x) {
     if (!x.applicable) return 'no applicable sources';
-    const configured = x.configured ? ` · ${this.fmtInt(x.configured)} configured, no data` : '';
+    // The configured tables are part of the covered figure: "incl." so nobody adds them up a second time.
+    const configured = x.configured ? ` · incl. ${this.fmtInt(x.configured)} configured, no data` : '';
     if (!x.partialSources) return this.ofText(x.covered, x.applicable, x.percent) + configured;
     return `${this.fmtInt(x.effective)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)} (${this.fmtInt(x.covered)} covered, ${x.partialSources} short of log sources)${configured}`;
   },
@@ -204,7 +205,7 @@ window.LspViews = () => ({
     const c = s.connectors;
     const r = s.recommendations;
     const short = (layer.partialSources ? ` · ${this.fmtInt(layer.covered)} covered, ${layer.partialSources} short of log sources` : '')
-      + (layer.configured ? ` · ${this.fmtInt(layer.configured)} configured by you, no data` : '');
+      + (layer.configured ? ` · incl. ${this.fmtInt(layer.configured)} configured by you, no data` : '');
     return [
       { key: 'layer', label: layerKey === 'profile' ? `Profile: ${this.assessment.inputs.profile?.name ?? ''}` : `${this.layerLabel(layerKey)} layer`,
         value: layer.applicable ? `${this.fmtInt(layer.partialSources ? layer.effective : layer.covered)} of ${this.fmtInt(layer.applicable)}` : '—',
@@ -234,13 +235,19 @@ window.LspViews = () => ({
       const l = s.layers[key];
       const name = key === 'profile' ? this.profileLabel(this.assessment.inputs.profile) : this.layerLabel(key);
       return { key, label: `${name}${key === this.assessment.inputs.layer ? ' (selected)' : ''}`,
-        sub: `${this.coverageText(l)} · ${l.total} tables`, strong: key === this.assessment.inputs.layer,
+        sub: `${this.coverageText(l)} · ${l.total} tables`, short: this.chartText(l), strong: key === this.assessment.inputs.layer,
         values: this.layerValues(l), raw: l };
     });
     for (const p of this.comparedProfiles.filter(x => x.layer))
-      rows.push({ key: `compare:${p.id}`, label: `Compared: ${p.name}`, sub: `${this.coverageText(p.layer)} · ${p.layer.total} tables`,
+      rows.push({ key: `compare:${p.id}`, label: `Compared: ${p.name}`, sub: `${this.coverageText(p.layer)} · ${p.layer.total} tables`, short: this.chartText(p.layer),
         strong: false, values: this.layerValues(p.layer), raw: p.layer, compared: p });
     return rows;
+  },
+  /** The chart's row label, which has little room: "10 of 16 · 62.5 % · incl. 3 configured"; the tooltip has the full text. */
+  chartText(x) {
+    if (!x.applicable) return 'no applicable sources';
+    return `${this.fmtInt(x.partialSources ? x.effective : x.covered)} of ${this.fmtInt(x.applicable)} · ${pctText(x.percent)}`
+      + (x.configured ? ` · incl. ${this.fmtInt(x.configured)} configured` : '');
   },
   /** "Profile: Contoso policy": a profile is always shown by its name. */
   profileLabel(p) { return p ? `Profile: ${p.name}` : 'Profile'; },
@@ -267,6 +274,7 @@ window.LspViews = () => ({
   get domainRows() {
     return (this.summary?.domains ?? []).map(d => ({
       key: d.id, label: d.label, sub: d.applicable ? `${this.coverageText(d)}${d.connectorsWithGaps ? ` · ${d.connectorsWithGaps} with gaps` : ''}` : 'no applicable sources',
+      short: this.chartText(d),
       muted: !d.applicable, raw: d,
       values: { active: d.covered - d.stale - (d.configured ?? 0), configured: d.configured ?? 0, stale: d.stale, notCollected: d.notCollected, notMeasured: d.notMeasured },
     }));
@@ -400,7 +408,8 @@ window.LspViews = () => ({
         const inMain = fn => main.filter(fn).length;
         return ['minimum', 'recommended', 'plus'].map(l => ({ value: l, text: `${LAYER_LABELS[l]} layer`, n: inMain(t => t.layer && LAYER_ORDER[t.layer] <= LAYER_ORDER[l]) }))
           .concat(this.assessment?.inputs.profile ? [{ value: 'profile', text: `${this.profileLabel(this.assessment.inputs.profile)} layer`, n: inMain(t => t.inProfileLayer) }] : [])
-          .concat(this.comparedProfiles.filter(p => p.tables?.length).map(p => ({ value: `compare:${p.id}`, text: `Compared: ${p.name} layer`, n: p.tables.length })));
+          // Every compared profile with a layer; an assessment made before the rows were kept lists none (the banner says so).
+          .concat(this.comparedProfiles.filter(p => p.layerTables > 0).map(p => ({ value: `compare:${p.id}`, text: `Compared: ${p.name} layer`, n: p.tables?.length ?? 0 })));
       }
       case 'rule': return Object.keys(VALUE_RULES).map(r => ({ value: r, text: r, n: count(t => t.valueRule === r) })).filter(o => o.n);
       case 'applicability': return Object.keys(APPLICABILITY_LOOK).map(a => ({ value: a, text: APPLICABILITY_LOOK[a].text, n: count(t => t.applicability === a) })).filter(o => o.n);
@@ -462,6 +471,11 @@ window.LspViews = () => ({
   },
   /** The rows of the Tables view: a compared profile's layer tables as assessed with it, else the assessment's tables. */
   get tableRows() { return this.tableProfile ? this.tableProfile.tables ?? [] : this.assessment?.tables ?? []; },
+  /** Assess again from the Tables view (a compared profile's rows are missing from an older assessment). */
+  async assessAgain() {
+    if (!this.docs.inventory || this.jobRunning) return;
+    await this.startJob('assess');
+  },
   /** The profile the rows on screen were assessed with: a compared one, else the main one (null without a profile). */
   get rowProfile() { return this.tableProfile ?? this.assessment?.inputs.profile ?? null; },
   selectTable(name) {
