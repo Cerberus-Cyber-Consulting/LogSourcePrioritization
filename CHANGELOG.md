@@ -9,6 +9,15 @@ into its GitHub Release.
 
 ### Added
 
+### Changed
+
+## [0.1.0-beta.3] - 2026-12-23
+
+Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,
+unmodified, and an extract of MITRE ATT&CK® Enterprise 20.1, both unchanged since 0.1.0-beta.1.
+
+### Added
+
 - Compare profiles: in **Settings**, besides the main profile, a tenant can be compared with up to 10
   other profiles (`tenant.defaults.compareProfiles`). Each one is assessed as if it were the main profile.
   Coverage shows the layer of every profile by name next to the Log Baseline's layers, plus a **Profiles**
