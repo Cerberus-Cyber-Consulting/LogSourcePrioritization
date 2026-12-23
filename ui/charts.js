@@ -77,9 +77,16 @@ const RHCharts = (() => {
    * Bars ≤ 20px, a 2px surface gap between segments (1px border on each side), a 4px rounded data
    * end and a square baseline (dataviz marks spec); the counts sit in the row label, never on segments.
    */
+  /** Pixels per row of statusBars: the 18px bar plus a two-line label (16 + 14) and space between rows. */
+  const ROW_HEIGHT = 46;
+
   function statusBars(el, rows, partKeys, onPick, { ariaLabel } = {}) {
     if (!el) return null;
     const parts = STATUS_PARTS.filter(p => partKeys.includes(p.key) && rows.some(r => (r.values[p.key] ?? 0) > 0));
+    // The height follows the rows: every row keeps room for its two-line label (name and figures), so labels
+    // never overlap or drift from their bar when compared profiles add rows.
+    const top = parts.length > 5 ? 62 : 40;
+    el.style.height = `${top + rows.length * ROW_HEIGHT + 26}px`;
     const surface = token('--rh-surface');
     const text = token('--rh-text');
     const text3 = token('--rh-text-3');
@@ -95,7 +102,7 @@ const RHCharts = (() => {
       ...base(),
       // A fixed label gutter: ECharts under-measures two-line rich labels with containLabel and clips them.
       // Six or more legend items wrap to a second line in a half-width panel: room for it.
-      grid: { left: 236, right: 24, top: parts.length > 5 ? 62 : 40, bottom: 26, containLabel: false },
+      grid: { left: 236, right: 24, top, bottom: 26, containLabel: false },
       legend: { top: 0, left: 0, data: parts.map(p => p.label), selectedMode: false },
       tooltip: {
         trigger: 'axis', confine: true, axisPointer: shadowPointer(),
