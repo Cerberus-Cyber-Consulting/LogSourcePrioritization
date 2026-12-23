@@ -11,6 +11,20 @@ into its GitHub Release.
 
 ### Changed
 
+## [0.1.0-beta.5] - 2026-12-23
+
+Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,
+unmodified, and an extract of MITRE ATT&CK® Enterprise 20.1, both unchanged since 0.1.0-beta.1.
+
+### Changed
+
+- Coverage: a figure with tables marked as configured now reads "10 of 16 · 62.5 % · incl. 3 configured,
+  no data". It used to read "10 of 16 · 3 configured, no data", which looked as if the 3 came on top of
+  the 10. The chart rows get a short label that is no longer cut off, the full text stays in the tooltip,
+  and the layer panel says covered = active + stale + configured.
+- Tables: the layer filter lists every compared profile with a layer, also for an assessment made before
+  compared profiles kept their tables. Such a list is empty, with a banner and an **Assess again** button.
+
 ## [0.1.0-beta.4] - 2026-12-23
 
 Ships the Log Baseline by Truls (infernux.no), data version 0.5.1 (revision `dcfa046`), CC BY 4.0,

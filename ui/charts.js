@@ -71,7 +71,7 @@ const RHCharts = (() => {
 
   /**
    * Horizontal stacked bars of coverage statuses, one row per layer or domain.
-   * rows: [{ label, sub, values: { active, stale, notCollected, ... }, muted, strong }]
+   * rows: [{ label, sub, short, values: { active, stale, notCollected, ... }, muted, strong }]
    * parts: keys of STATUS_PARTS to draw (a part that is zero in every row stays out of the legend).
    * onPick(rowIndex, partKey): a click on a segment.
    * Bars ≤ 20px, a 2px surface gap between segments (1px border on each side), a 4px rounded data
@@ -94,7 +94,8 @@ const RHCharts = (() => {
     const option = {
       ...base(),
       // A fixed label gutter: ECharts under-measures two-line rich labels with containLabel and clips them.
-      grid: { left: 206, right: 24, top: 40, bottom: 26, containLabel: false },
+      // Six or more legend items wrap to a second line in a half-width panel: room for it.
+      grid: { left: 236, right: 24, top: parts.length > 5 ? 62 : 40, bottom: 26, containLabel: false },
       legend: { top: 0, left: 0, data: parts.map(p => p.label), selectedMode: false },
       tooltip: {
         trigger: 'axis', confine: true, axisPointer: shadowPointer(),
@@ -111,10 +112,11 @@ const RHCharts = (() => {
         type: 'category', inverse: true, data: rows.map(r => r.label),
         axisLine: { show: false },
         axisLabel: {
-          width: 196, overflow: 'truncate', margin: 10,
+          width: 226, overflow: 'truncate', margin: 10,
           formatter: (value, index) => {
             const r = rows[index];
-            return `{${r.strong ? 'strong' : r.muted ? 'muted' : 'name'}|${value}}\n{sub|${r.sub ?? ''}}`;
+            // The short text when the row has one (rows: { short }); the tooltip shows the full sub.
+            return `{${r.strong ? 'strong' : r.muted ? 'muted' : 'name'}|${value}}\n{sub|${r.short ?? r.sub ?? ''}}`;
           },
           rich: {
             name: { color: text, fontWeight: 600, fontSize: 12, lineHeight: 16 },
