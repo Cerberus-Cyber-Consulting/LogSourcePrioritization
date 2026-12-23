@@ -9,7 +9,19 @@ into its GitHub Release.
 
 ### Added
 
+- Compare profiles: a compared profile's chart row and layer count open **Tables** on its layer
+  (`layer=compare:<id>`, also in the layer filter), listing its tables as that profile's own run assessed
+  them (`profiles[].tables` in `assessment.json`).
+
 ### Changed
+
+- Coverage, the CLI summary and the report: when tables have fewer log sources than expected, the figure
+  next to "short of log sources" now reads "N covered" instead of "N with data", because it includes stale
+  tables and tables marked as configured without data. A test confirms that configured tables count in the
+  percentage of layers, domains and value rules (13 of 16, not 10 of 16).
+- A status segment of the layer chart now lists only tables of connectors in use or expected (new
+  **Connector applies** filter, `applies=1`), which is what the chart counts. Before, a table of an unknown
+  connector in a profile layer (or in the hunting schema) also showed up under "Not collected".
 
 ## [0.1.0-beta.3] - 2026-12-23
 

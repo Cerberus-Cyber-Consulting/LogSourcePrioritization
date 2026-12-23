@@ -202,7 +202,7 @@ public static class HtmlReport
             var ofThem = new[] { (layer.Stale, "stale"), (layer.Configured, "configured without data") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}").ToList();
             var layerSub = (ofThem.Count > 0 ? $"{string.Join(", ", ofThem)} of them; " : "") + $"{layer.NotCollected} not collected";
             if (layer.PartialSources > 0)
-                layerSub = $"{layer.Covered} with data, {layer.PartialSources} short of log sources; " + layerSub;
+                layerSub = $"{layer.Covered} covered, {layer.PartialSources} short of log sources; " + layerSub;
             Tile($"{LayerText.GetValueOrDefault(_a.Inputs.Layer, _a.Inputs.Layer)} layer", Of(layer.Effective, layer.Applicable, layer.Percent), layerSub);
             Tile("Coverage index", s.Index.Value is { } v ? N(v, "0.00") : "—",
                 s.Index.Value is null ? "nothing applies" : $"weight {N(s.Index.CoveredWeight, "0.#")} of {s.Index.ApplicableWeight}; an index, not a score out of 100");

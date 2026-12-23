@@ -141,7 +141,7 @@ separately and never counted as gaps.
 
 When a covered table has fewer log sources than you expect, layer, domain and value-rule coverage show
 an *effective* figure next to the counts: each covered table counts for its share. The percentage is
-effective of applicable, for example "9.5 of 11 · 86.4 % (10 with data, 1 short of log sources)".
+effective of applicable, for example "9.5 of 11 · 86.4 % (10 covered, 1 short of log sources)".
 
 ## Expected log sources
 

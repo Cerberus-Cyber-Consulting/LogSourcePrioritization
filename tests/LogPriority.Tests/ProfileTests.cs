@@ -156,6 +156,13 @@ public sealed class ProfileTests
         Assert.Equal((1, 2), (compared.Layer!.Covered, compared.Layer.Applicable));
         Assert.Equal(("Other policy", 2), (compared.Name, compared.LayerTables));
         Assert.Contains("Profile 'Other policy', adapted from the Log Baseline", compared.Attribution);
+
+        // Its layer tables, for the Tables view, as its own run assessed them; the main profile's are the document's tables.
+        Assert.Null(profiles[0].Tables);
+        Assert.Equal(Text(asMain.Tables.Where(t => t.InProfileLayer == true)), Text(compared.Tables));
+        var intune = Assert.Single(compared.Tables!, t => t.Name == "IntuneAuditLogs");
+        Assert.Equal((ApplicabilityStates.Expected, TableStatuses.NotCollected), (intune.Applicability, intune.Status));
+        Assert.DoesNotContain(a.Tables, t => t.Name == "IntuneAuditLogs");
     }
 
     [Fact]
