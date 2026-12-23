@@ -131,6 +131,14 @@
           "type": "string",
           "pattern": "^[a-z0-9-]{1,64}$",
           "description": "Id of the baseline profile in <data>/_profiles/ to assess against; absent: the Log Baseline as published"
+        },
+        "compareProfiles": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "description": "More profiles to assess against side by side, each as if it were the main profile (assessment profiles[]); never the main profile"
         }
       },
       "additionalProperties": false

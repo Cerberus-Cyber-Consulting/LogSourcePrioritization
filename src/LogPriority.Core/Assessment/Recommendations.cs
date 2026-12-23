@@ -15,7 +15,8 @@ internal sealed class Recommendations(
     Coverage coverage,
     List<DomainCoverage> domains,
     List<AssessedTable> tables,
-    Dictionary<string, Dismissal> dismissed)
+    Dictionary<string, Dismissal> dismissed,
+    string profileName)
 {
     private sealed record Draft(string Kind, string Connector, List<CoverageItem> Affected, string Action, string? Tier, int? RetentionDays);
 
@@ -164,7 +165,7 @@ internal sealed class Recommendations(
         var layer = draft.Affected.Select(i => i.InLayer).OfType<string>().OrderBy(LayerOrder).FirstOrDefault();
         // One layer factor: the baseline's layer or the profile's own layer, whichever weighs more.
         if (draft.Affected.Any(i => i.InProfileLayer) && PriorityWeights.ProfileLayer > PriorityWeights.Layer(layer))
-            Add($"Your profile layer{missingText}", Scaled(PriorityWeights.ProfileLayer));
+            Add($"Layer of {profileName}{missingText}", Scaled(PriorityWeights.ProfileLayer));
         else
             Add($"{AssessmentRun.LayerLabel(layer)} layer{missingText}", Scaled(PriorityWeights.Layer(layer)));
 

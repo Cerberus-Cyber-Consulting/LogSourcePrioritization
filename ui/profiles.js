@@ -110,7 +110,8 @@ window.LspProfiles = () => ({
       v.original = JSON.stringify(v.editing);
       v.isNew = false;
       v.change = null;
-      v.scope = 'profile';
+      // The whole Log Baseline, as when creating one: "In this profile" is a filter away.
+      v.scope = 'all';
     } catch (err) {
       v.error = err.message;
     }
@@ -291,8 +292,9 @@ window.LspProfiles = () => ({
       history.replaceState(null, '', `#/profiles/id=${encodeURIComponent(saved.id)}`);
       this.parseHash();
       const users = this.profileEntry?.usedBy ?? [];
-      // The tenant on screen uses it: assess again now. Others: say so.
-      if (this.docs.tenant?.defaults?.profile === saved.id && this.docs.inventory && !this.isReadOnly && !this.jobRunning) {
+      // The tenant on screen uses it (main or compared): assess again now. Others: say so.
+      const here = this.docs.tenant?.defaults;
+      if ((here?.profile === saved.id || (here?.compareProfiles ?? []).includes(saved.id)) && this.docs.inventory && !this.isReadOnly && !this.jobRunning) {
         await this.startJob('assess');
         v.message = `Saved. Assessing ${this.tenantName} again with the profile.`;
       } else {

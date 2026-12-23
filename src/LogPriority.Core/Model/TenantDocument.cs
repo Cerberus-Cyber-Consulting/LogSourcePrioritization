@@ -86,6 +86,16 @@ public sealed record TenantDefaults
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Profile { get; init; }
 
+    /// <summary>
+    /// Ids of more profiles to assess the tenant against side by side, each as if it were the main profile; only
+    /// their figures are kept (assessment <c>profiles</c>). Never the main profile; at most <see cref="MaxCompareProfiles"/>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? CompareProfiles { get; init; }
+
+    /// <summary>Each compared profile is one more assessment run: keep the number small.</summary>
+    public const int MaxCompareProfiles = 10;
+
     /// <summary>Probe Analytics tables that Usage does not report (free).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? ProbeEmptyTables { get; init; }
@@ -115,6 +125,7 @@ public sealed record TenantDefaults
         ProbeEmptyTables = ProbeEmptyTables ?? Defaults.ProbeEmptyTables,
         ProbeLowCostPlans = ProbeLowCostPlans ?? Defaults.ProbeLowCostPlans,
         Profile = Profile,
+        CompareProfiles = CompareProfiles,
     };
 }
 

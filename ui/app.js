@@ -872,7 +872,9 @@ document.addEventListener('alpine:init', () => {
       this.settingsError = null;
       this.removeConfirm = '';
       this.removeOpen = false;
-      this.settingsForm = { displayName: t?.displayName ?? this.tenant ?? '', ...DEFAULTS, profile: '', ...(t?.defaults ?? {}) };
+      // A copy of the compared profiles: the checkboxes edit the form, not the loaded tenant document.
+      this.settingsForm = { displayName: t?.displayName ?? this.tenant ?? '', ...DEFAULTS, profile: '', ...(t?.defaults ?? {}),
+        compareProfiles: [...(t?.defaults?.compareProfiles ?? [])] };
     },
     /** Choosing a profile headlines its layer; clearing it falls back to Recommended. */
     settingsProfileChanged() {
@@ -885,15 +887,18 @@ document.addEventListener('alpine:init', () => {
       this.settingsError = null;
       const f = this.settingsForm;
       const current = { ...DEFAULTS, profile: '', ...(this.docs.tenant?.defaults ?? {}) };
-      // Both only change the assessment: assess again right away.
-      const layerChanged = f.baselineLayer !== current.baselineLayer || (f.profile || '') !== (current.profile || '');
+      // The main profile is never compared with itself.
+      const compare = (f.compareProfiles ?? []).filter(id => id !== f.profile);
+      // All three only change the assessment: assess again right away.
+      const layerChanged = f.baselineLayer !== current.baselineLayer || (f.profile || '') !== (current.profile || '')
+        || JSON.stringify([...compare].sort()) !== JSON.stringify([...(current.compareProfiles ?? [])].sort());
       try {
         await apiSend('PUT', `/api/tenants/${encodeURIComponent(this.tenant)}/settings`, {
           displayName: f.displayName.trim() || null,
           defaults: {
             activityDays: Number(f.activityDays), recentDays: Number(f.recentDays), xdrActivityDays: Number(f.xdrActivityDays),
             baselineLayer: f.baselineLayer, probeEmptyTables: !!f.probeEmptyTables, probeLowCostPlans: !!f.probeLowCostPlans,
-            profile: f.profile || '',
+            profile: f.profile || '', compareProfiles: compare,
           },
         });
         this.tenants = (await getJson('/api/tenants')) ?? this.tenants;
@@ -902,7 +907,7 @@ document.addEventListener('alpine:init', () => {
         // The layer only changes the assessment: assess again now; the windows and probes apply to the next collection.
         if (layerChanged && this.docs.inventory && !this.jobRunning) {
           await this.startJob('assess');
-          this.settingsMessage = 'Settings saved. Assessing again with the new layer or profile; the windows and probes apply to the next collection.';
+          this.settingsMessage = 'Settings saved. Assessing again with the new layer or profiles; the windows and probes apply to the next collection.';
         } else {
           this.settingsMessage = 'Settings saved. The windows and probes apply to the next collection; the layer to the next assessment.';
         }

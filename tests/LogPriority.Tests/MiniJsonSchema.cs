@@ -6,7 +6,7 @@ namespace LogPriority.Tests;
 /// <summary>
 /// Just enough JSON Schema (draft 2020-12) to check our own schemas/*.json — no extra package.
 /// Supported: $ref (local #/$defs/...), type, const, enum, properties, required,
-/// additionalProperties, propertyNames, items, minItems, pattern, minimum, maximum, anyOf, allOf,
+/// additionalProperties, propertyNames, items, minItems, maxItems, uniqueItems, pattern, minimum, maximum, anyOf, allOf,
 /// if/then/else, format date-time. Any other keyword makes validation fail, so a schema change that uses a new
 /// keyword cannot be silently ignored.
 /// </summary>
@@ -101,6 +101,15 @@ public sealed class MiniJsonSchema
                 case "minItems":
                     if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() < k.GetInt32())
                         errors.Add($"{at}: fewer than {k.GetInt32()} items");
+                    break;
+                case "maxItems":
+                    if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > k.GetInt32())
+                        errors.Add($"{at}: more than {k.GetInt32()} items");
+                    break;
+                case "uniqueItems":
+                    if (k.ValueKind == JsonValueKind.True && value.ValueKind == JsonValueKind.Array
+                        && value.EnumerateArray().Select(e => e.GetRawText()).Distinct(StringComparer.Ordinal).Count() < value.GetArrayLength())
+                        errors.Add($"{at}: items are not unique");
                     break;
                 case "pattern":
                     if (value.ValueKind == JsonValueKind.String && !Regex.IsMatch(value.GetString()!, k.GetString()!))

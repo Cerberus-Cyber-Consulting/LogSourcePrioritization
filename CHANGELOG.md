@@ -9,7 +9,22 @@ into its GitHub Release.
 
 ### Added
 
+- Compare profiles: in **Settings**, besides the main profile, a tenant can be compared with up to 10
+  other profiles (`tenant.defaults.compareProfiles`). Each one is assessed as if it were the main profile.
+  Coverage shows the layer of every profile by name next to the Log Baseline's layers, plus a **Profiles**
+  table with each profile's layer coverage (counts and share), coverage index and number of
+  recommendations, with **Make main** to switch. Tables and recommendations stay those of the main profile.
+  `assessment.json` has a new `profiles` list (main first); the job log, the report and the footer
+  attribution list the compared profiles too. A profile that a tenant compares with counts as in use, so it
+  cannot be deleted.
+
 ### Changed
+
+- Profiles are shown by name instead of "your profile": in Coverage, Tables, Settings, the report, the
+  connector reasons ("Microsoft connector with tables in the layer of profile 'X'") and the score factor
+  ("Layer of profile 'X'").
+- The profile editor opens an existing profile on every Log Baseline table, as it does for a new one;
+  "In this profile" is a filter.
 
 ## [0.1.0-beta.2] - 2026-12-04
 

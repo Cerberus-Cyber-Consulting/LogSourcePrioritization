@@ -229,8 +229,8 @@ Source Prioritization's own (`baseline-extensions/attack-component-aliases.json`
 The Log Baseline is generic. A **profile** records where your environment differs: your policy keeps
 authentication logs a year, a table the baseline puts in the data lake must stay on the analytics
 tier for you, or a set of tables matters to you whatever layer the baseline puts them in. You build
-profiles in the app under **Profiles** and choose one per tenant in **Settings**; one profile can serve
-many tenants.
+profiles in the app under **Profiles** and choose a main profile per tenant in **Settings**; one profile
+can serve many tenants.
 
 A profile holds only your changes, never a copy of the baseline:
 
@@ -245,6 +245,13 @@ A profile holds only your changes, never a copy of the baseline:
 
 Order: the Log Baseline, then the profile, then a tenant's own classifications in the Tables view,
 then its connector decisions in Sources. The tenant always has the last word.
+
+**Comparing profiles.** In Settings a tenant can also be compared with other profiles (up to 10). Each
+compared profile is assessed as if it were the main one: its own layer, its field changes and the
+Microsoft connectors it expects. Coverage then shows every profile's layer by name, side by side, with
+its coverage index and number of recommendations. Tables, recommendations and the other figures stay
+those of the main profile; **Make main** on the Coverage page switches to another profile and assesses
+again.
 
 Because a profile stores changes, a newer baseline still applies to everything the profile does not
 touch. Every change also stores the value it replaced. When a release ships a newer baseline, the
@@ -277,7 +284,7 @@ The score is the sum of these factors; **Why this rank** in the app shows each o
 | Factor | Points | Reason |
 |---|---|---|
 | Value rule of the most valuable affected table | C1 30 · C2 30 · C3 25 · C4 25 · C5 20 · C6 15 · C7 15 · C8 15 · C9 5 (primary without a value rule: 15) | detections and authentication first, then changes and endpoint activity, then network, SaaS, data access and enrichment |
-| Lowest layer of an affected table | Minimum +25 · Recommended +15 · Plus +8 · your profile's layer +20 (the higher one counts, never both) | a gap in a smaller layer is more basic; tables you chose yourself rank above the baseline's broader layers, but not above its smallest common set |
+| Lowest layer of an affected table | Minimum +25 · Recommended +15 · Plus +8 · the main profile's layer +20 (the higher one counts, never both) | a gap in a smaller layer is more basic; tables you chose yourself rank above the baseline's broader layers, but not above its smallest common set |
 | Breadth | +3 per affected primary table beyond the first, at most +9 | more tables is more evidence, but one connector with many tables must not outrank a single critical table |
 | ATT&CK data components | +2 per component it would add, at most +10 | new visibility counts more than more of the same |
 | Domain coverage of its domain | below 50 % +10 · below 75 % +5 | gaps in a weakly covered domain matter more |

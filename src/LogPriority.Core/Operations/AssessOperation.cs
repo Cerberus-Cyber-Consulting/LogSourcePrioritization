@@ -41,12 +41,18 @@ public static class AssessOperation
         var defaults = tenant.Defaults ?? new TenantDefaults();
         // The tenant's profile, unless the caller (CLI --profile) gives one. Profiles are shared: data/_profiles/.
         var requested = profile?.Id ?? defaults.Profile;
-        profile ??= defaults.Profile is { } id ? new ProfileStore(store.DataRoot).TryRead(id) : null;
+        var profiles = new ProfileStore(store.DataRoot);
+        profile ??= defaults.Profile is { } id ? profiles.TryRead(id) : null;
         if (profile is not null)
             log($"  profile: {profile.Name} ({profile.Id})");
+        // Compared side by side: each one is one more run of the engine.
+        var compareIds = (defaults.CompareProfiles ?? []).Where(c => c != requested).Distinct(StringComparer.Ordinal).ToList();
+        var compare = compareIds.Select(c => ProfileStore.IsValidId(c) ? profiles.TryRead(c) : null).OfType<ProfileDocument>().ToList();
+        foreach (var p in compare)
+            log($"  compared with profile: {p.Name} ({p.Id})");
         var assessment = AssessmentEngine.Assess(new AssessmentInput(
             baseline, resources, inventory, applicability, defaults, now ?? DateTime.UtcNow, profile, requested,
-            Attack.AttackCatalogLoader.TryLoadFor(baseline.Info.Directory)));
+            Attack.AttackCatalogLoader.TryLoadFor(baseline.Info.Directory), compare, compareIds));
         store.Write(alias, Documents.Assessment, assessment);
 
         var summary = Summarize(assessment);
@@ -92,6 +98,11 @@ public static class AssessOperation
             yield return $"{layer}: {Covered(l.Covered, l.Effective, l.PartialSources)} of {l.Applicable} covered{Percent(l.Percent)}, {l.Stale} stale, " +
                          $"{l.NotMeasured} not measured, {l.NeedsConfirmation} to confirm, {l.NotApplicable} not applicable, {l.Unknown} unknown";
         }
+        foreach (var p in assessment.Profiles ?? [])
+            yield return $"profile '{p.Name}'{(p.Main ? " (main)" : " (compared)")}: " + (p.Layer is { } pl
+                ? $"its layer {Covered(pl.Covered, pl.Effective, pl.PartialSources)} of {pl.Applicable} covered{Percent(pl.Percent)}"
+                : "no tables in its layer") +
+                (p.Index.Value is { } pv ? $", coverage index {pv.ToString("0.00", CultureInfo.InvariantCulture)}" : "");
         var index = assessment.Summary.Index;
         if (index.Value is { } value)
             yield return $"coverage index {value.ToString("0.00", CultureInfo.InvariantCulture)} ({index.CoveredWeight.ToString("0.#", CultureInfo.InvariantCulture)} of {index.ApplicableWeight} weight)";

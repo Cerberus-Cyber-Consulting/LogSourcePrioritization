@@ -11,6 +11,8 @@ namespace LogPriority.Core.Assessment;
 /// <param name="AssessedAt">Written into the document as-is; it influences nothing else.</param>
 /// <param name="Profile">The baseline profile to apply (shared, from data/_profiles/); null: the Log Baseline as published.</param>
 /// <param name="RequestedProfile">The profile id the tenant selected; with no <paramref name="Profile"/> it was not found (a warning).</param>
+/// <param name="CompareProfiles">More profiles to assess against side by side (the ones found of <paramref name="RequestedCompareProfiles"/>).</param>
+/// <param name="RequestedCompareProfiles">The ids the tenant selected to compare with, in its order; one without a profile in <paramref name="CompareProfiles"/> was not found (a warning).</param>
 public sealed record AssessmentInput(
     BaselineSnapshot Baseline,
     ResourceDependenceFile ResourceDependence,
@@ -20,7 +22,9 @@ public sealed record AssessmentInput(
     DateTime AssessedAt,
     ProfileDocument? Profile = null,
     string? RequestedProfile = null,
-    AttackCatalog? Attack = null);
+    AttackCatalog? Attack = null,
+    IReadOnlyList<ProfileDocument>? CompareProfiles = null,
+    IReadOnlyList<string>? RequestedCompareProfiles = null);
 
 /// <summary>
 /// The assessment (lsp-assessment): a pure function from the baseline, the inventory, the user's
@@ -28,7 +32,58 @@ public sealed record AssessmentInput(
 /// </summary>
 public static class AssessmentEngine
 {
-    public static AssessmentDocument Assess(AssessmentInput input) => new AssessmentRun(input).Execute();
+    /// <summary>
+    /// The assessment with the main profile, plus one run per compared profile, each as if it were the main
+    /// one (its layer, its field changes, its expected connectors), of which only the figures are kept.
+    /// </summary>
+    public static AssessmentDocument Assess(AssessmentInput input)
+    {
+        var main = new AssessmentRun(input).Execute();
+        var requested = (input.RequestedCompareProfiles ?? input.CompareProfiles?.Select(p => p.Id).ToList() ?? [])
+            .Where(id => id != main.Inputs.Profile?.Id).Distinct(StringComparer.Ordinal).ToList();
+        if (main.Inputs.Profile is null && requested.Count == 0)
+            return main;
+
+        var warnings = new List<string>(main.Warnings);
+        var profiles = new List<ProfileCoverage>();
+        if (main.Inputs.Profile is { } used)
+            profiles.Add(ProfileCoverageOf(used, main, isMain: true));
+        foreach (var id in requested)
+        {
+            if (input.CompareProfiles?.FirstOrDefault(p => p.Id == id) is not { } profile)
+            {
+                warnings.Add($"Profile '{id}' to compare with was not found in the profiles folder; it is left out.");
+                continue;
+            }
+            // No ATT&CK techniques: only the summary figures of a compared profile are kept.
+            var run = new AssessmentRun(input with
+            {
+                Profile = profile, RequestedProfile = profile.Id, Attack = null, CompareProfiles = null, RequestedCompareProfiles = null,
+            }).Execute();
+            // What only this profile causes (skipped changes): named after it. Its headline does not matter (the
+            // main profile's is the one shown), and an empty layer shows as "no layer" in profiles[].
+            warnings.AddRange(run.Warnings
+                .Where(w => !main.Warnings.Contains(w) && !w.StartsWith($"Profile '{profile.Id}' has no tables in its own layer", StringComparison.Ordinal))
+                .Select(w => $"Compared profile '{profile.Name}': {w}"));
+            profiles.Add(ProfileCoverageOf(run.Inputs.Profile!, run, isMain: false));
+        }
+        return main with { Profiles = profiles.Count > 0 ? profiles : null, Warnings = warnings };
+    }
+
+    private static ProfileCoverage ProfileCoverageOf(AssessmentProfile profile, AssessmentDocument run, bool isMain) => new()
+    {
+        Id = profile.Id,
+        Name = profile.Name,
+        Main = isMain,
+        Sha256 = profile.Sha256,
+        Attribution = profile.Attribution,
+        LayerTables = profile.LayerTables,
+        ChangedTables = profile.ChangedTables,
+        AddedTables = profile.AddedTables,
+        Layer = run.Summary.Layers.Profile,
+        Index = run.Summary.Index,
+        Recommendations = run.Summary.Recommendations,
+    };
 
     /// <summary>Volume classes and drivers whose tables legitimately go quiet for days: data anywhere in the window counts as active.</summary>
     public static bool IsLowCadence(string? volumeClass, string? volumeDriver) =>
@@ -131,6 +186,9 @@ internal sealed class AssessmentRun
         _marks = new Dictionary<string, ConfiguredMark>(input.Applicability?.ConfiguredTables ?? new(), StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>"profile 'Contoso policy'": the profile by its name in reasons and score factors.</summary>
+    private string ProfileLayerName => _input.Profile is { } p ? $"profile '{p.Name}'" : "the profile";
+
     private readonly Dictionary<string, ConfiguredMark> _marks;
 
     private bool IsMarked(string key) => _marks.ContainsKey(key);
@@ -185,7 +243,7 @@ internal sealed class AssessmentRun
         // 6. Recommendations, cost candidates, questions.
         var dismissed = (_input.Applicability?.Dismissed ?? []).GroupBy(d => d.Id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-        var recommendations = new Recommendations(coverage, domains, tables, dismissed).Build(tableItems, sourceItems);
+        var recommendations = new Recommendations(coverage, domains, tables, dismissed, ProfileLayerName).Build(tableItems, sourceItems);
         foreach (var id in dismissed.Keys.Where(id => recommendations.All(r => r.Id != id)).Order(StringComparer.Ordinal))
             _warnings.Add($"Dismissal {id} in applicability.json matches no current recommendation.");
         var costCandidates = CostCandidates(tables);
@@ -523,7 +581,7 @@ internal sealed class AssessmentRun
             var profileLayerTables = ownTables.Where(t => t.InProfileLayer && !layerSet.Contains(t.Name)).Select(t => t.Name).ToList();
             var layerTables = baseLayerTables.Concat(profileLayerTables).ToList();
             var where = (baseLayerTables.Count > 0 ? $"the {layerLabel} layer ({Join(baseLayerTables)})" : null,
-                         profileLayerTables.Count > 0 ? $"your profile's layer ({Join(profileLayerTables)})" : null) switch
+                         profileLayerTables.Count > 0 ? $"the layer of {ProfileLayerName} ({Join(profileLayerTables)})" : null) switch
             {
                 ({ } a, { } b) => $"{a} and {b}",
                 ({ } a, null) => a,
@@ -563,7 +621,7 @@ internal sealed class AssessmentRun
                     $"You marked ingestion as configured for {Join(marked)}");
             else if (layerTables.Count > 0 && IsMicrosoft(name) && resourceTypes.Count > 0)
                 (state, by, reason) = (ApplicabilityStates.NeedsConfirmation, ApplicabilitySources.Layer,
-                    $"{(baseLayerTables.Count > 0 ? layerLabel + " layer" : "Your profile's layer")}; applies only where the tenant has {string.Join(" or ", resourceTypes)}");
+                    $"{(baseLayerTables.Count > 0 ? layerLabel + " layer" : "Layer of " + ProfileLayerName)}; applies only where the tenant has {string.Join(" or ", resourceTypes)}");
             else if (layerTables.Count > 0 && IsMicrosoft(name))
                 (state, by, reason) = (ApplicabilityStates.Expected, ApplicabilitySources.Layer,
                     $"Microsoft connector with tables in {where}");

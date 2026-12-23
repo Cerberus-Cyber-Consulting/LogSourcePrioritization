@@ -96,13 +96,13 @@ public sealed class ProfileTests
 
         var intune = a.Connectors.Single(c => c.Name == "Microsoft Intune");
         Assert.Equal(ApplicabilityStates.Expected, intune.Applicability);
-        Assert.Contains("your profile's layer (IntuneAuditLogs)", intune.Reason);
+        Assert.Contains("the layer of profile 'Contoso policy' (IntuneAuditLogs)", intune.Reason);
         var table = a.Tables.Single(t => t.Name == "IntuneAuditLogs");
         Assert.True(table.InProfileLayer);
         Assert.Equal(TableStatuses.NotCollected, table.Status);
 
         var onboard = a.Recommendations.Single(r => r.Connector == "Microsoft Intune");
-        Assert.Contains(onboard.Factors, f => f is { Label: "Your profile layer", Points: PriorityWeights.ProfileLayer });
+        Assert.Contains(onboard.Factors, f => f is { Label: "Layer of profile 'Contoso policy'", Points: PriorityWeights.ProfileLayer });
         Assert.Equal(20, PriorityWeights.ProfileLayer);
     }
 
@@ -115,7 +115,82 @@ public sealed class ProfileTests
 
         var fix = a.Recommendations.Single(r => r.Connector == "Microsoft Entra ID" && r.Kind == RecommendationKinds.Fix);
         Assert.Contains(fix.Factors, f => f is { Label: "Minimum layer", Points: 25 });
-        Assert.DoesNotContain(fix.Factors, f => f.Label == "Your profile layer");
+        Assert.DoesNotContain(fix.Factors, f => f.Label.StartsWith("Layer of profile", StringComparison.Ordinal));
+    }
+
+    // ------------------------------------------------------------------ compared profiles
+
+    private static AssessmentDocument AssessWith(InventoryDocument inventory, ProfileDocument? main, params ProfileDocument?[] compared) =>
+        AssessmentEngine.Assess(new AssessmentInput(Baseline, Resources, inventory, null,
+            new TenantDefaults { BaselineLayer = BaselineLayers.Recommended, Profile = main?.Id }, AssessedAt, main, main?.Id,
+            CompareProfiles: compared.OfType<ProfileDocument>().ToList(),
+            RequestedCompareProfiles: compared.Select((p, i) => p?.Id ?? $"missing-{i}").ToList()));
+
+    [Fact]
+    public void A_compared_profile_is_assessed_as_if_it_were_the_main_one_and_only_its_figures_are_kept()
+    {
+        var inventory = new InventoryBuilder().Usage("SigninLogs").Usage("AzureActivity").Build();
+        var main = Profile(layer: ["SigninLogs"]);
+        var other = Profile(layer: ["SigninLogs", "IntuneAuditLogs"]) with { Id = "other", Name = "Other policy" };
+
+        var alone = Assess(inventory, main);
+        var a = AssessWith(inventory, main, other);
+
+        // The document is about the main profile: the comparison changes nothing else.
+        Assert.Equal(Text(alone.Tables), Text(a.Tables));
+        Assert.Equal(Text(alone.Recommendations), Text(a.Recommendations));
+        Assert.Equal(Text(alone.Summary), Text(a.Summary));
+        Assert.Equal(Text(alone.Connectors), Text(a.Connectors));
+
+        var profiles = Assert.IsType<List<ProfileCoverage>>(a.Profiles);
+        Assert.Equal(["policy", "other"], profiles.Select(p => p.Id));
+        Assert.Equal([true, false], profiles.Select(p => p.Main));
+        Assert.Equal(Text(alone.Summary.Layers.Profile), Text(profiles[0].Layer));
+
+        // Its figures are the ones it gets as the main profile: Intune is expected there, not collected.
+        var asMain = Assess(inventory, other);
+        var compared = profiles[1];
+        Assert.Equal(Text(asMain.Summary.Layers.Profile), Text(compared.Layer));
+        Assert.Equal(Text(asMain.Summary.Index), Text(compared.Index));
+        Assert.Equal(Text(asMain.Summary.Recommendations), Text(compared.Recommendations));
+        Assert.Equal((1, 2), (compared.Layer!.Covered, compared.Layer.Applicable));
+        Assert.Equal(("Other policy", 2), (compared.Name, compared.LayerTables));
+        Assert.Contains("Profile 'Other policy', adapted from the Log Baseline", compared.Attribution);
+    }
+
+    [Fact]
+    public void Without_a_main_profile_compared_profiles_are_listed_and_missing_ones_are_a_warning()
+    {
+        var inventory = new InventoryBuilder().Usage("SigninLogs").Build();
+        var a = AssessWith(inventory, null, Profile(layer: ["SigninLogs"]), null);
+
+        Assert.Null(a.Inputs.Profile);
+        var only = Assert.Single(a.Profiles!);
+        Assert.Equal(("policy", false), (only.Id, only.Main));
+        Assert.Contains(a.Warnings, w => w.Contains("Profile 'missing-1' to compare with was not found"));
+
+        // No profile at all: no list. The main profile is never compared with itself.
+        Assert.Null(Assess(inventory, null).Profiles);
+        var self = AssessWith(inventory, Profile(), Profile());
+        Assert.Equal([true], Assert.IsType<List<ProfileCoverage>>(self.Profiles).Select(p => p.Main));
+    }
+
+    [Fact]
+    public void Warnings_that_only_a_compared_profile_causes_are_named_after_it()
+    {
+        var a = AssessWith(new InventoryBuilder().Usage("SigninLogs").Build(), null,
+            Profile(layer: ["NoSuchTable"]) with { Name = "Broken policy" });
+        Assert.Contains(a.Warnings, w => w.StartsWith("Compared profile 'Broken policy': ", StringComparison.Ordinal) && w.Contains("NoSuchTable"));
+        Assert.Null(a.Profiles!.Single().Layer);
+    }
+
+    [Fact]
+    public void An_assessment_with_compared_profiles_matches_the_schema()
+    {
+        var a = AssessWith(new InventoryBuilder().Usage("SigninLogs").Build(), Profile(layer: ["SigninLogs"]),
+            Profile(layer: ["IntuneAuditLogs"]) with { Id = "other", Name = "Other" }, Profile() with { Id = "empty", Name = "Empty" });
+        using var json = JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(a, Json.Options));
+        Assert.Empty(new MiniJsonSchema(Path.Combine(TestPaths.Schemas, "assessment.schema.json")).Validate(json.RootElement));
     }
 
     [Fact]
@@ -344,6 +419,50 @@ public sealed class ProfileTests
             var cleared = Core.Operations.TenantOperation.ApplySettings(store, updated,
                 new Core.Operations.SettingsRequest(null, new TenantDefaults { Profile = "", BaselineLayer = BaselineLayers.Recommended }));
             Assert.Null(cleared.Defaults!.Profile);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Settings_compare_with_existing_profiles_only_never_the_main_one_and_at_most_ten()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "lsp-profiles-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new JsonStore(root);
+            var tenant = new TenantDocument { Alias = "t", Auth = new AuthSettings { Mode = AuthModes.Offline } };
+            store.Write("t", Documents.Tenant, tenant);
+            var profiles = new ProfileStore(root);
+            foreach (var id in new[] { "policy", "second", "third" })
+                profiles.Write(ProfileEditor.Normalize(Profile() with { Id = id, Name = id }, Baseline, AssessedAt));
+            TenantDocument Apply(TenantDocument t, TenantDefaults d) =>
+                Core.Operations.TenantOperation.ApplySettings(store, t, new Core.Operations.SettingsRequest(null, d));
+
+            var bad = Assert.Throws<LogPriorityException>(() => Apply(tenant, new TenantDefaults { CompareProfiles = ["second", "gone", "Bad_Id"] }));
+            Assert.Contains("no profile 'gone', 'Bad_Id' to compare with", bad.Message);
+            var many = Assert.Throws<LogPriorityException>(() => Apply(tenant, new TenantDefaults { CompareProfiles = Enumerable.Range(0, 11).Select(i => $"p{i}").ToList() }));
+            Assert.Contains("at most 10", many.Message);
+
+            // The main profile and duplicates drop out.
+            var updated = Apply(tenant, new TenantDefaults { Profile = "policy", CompareProfiles = ["second", "policy", "third", "second"] });
+            Assert.Equal(["second", "third"], updated.Defaults!.CompareProfiles);
+            // null keeps them, [] clears them.
+            Assert.Equal(["second", "third"], Apply(updated, new TenantDefaults { RecentDays = 5 }).Defaults!.CompareProfiles);
+
+            using var json = JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(updated, Json.Options));
+            Assert.Empty(new MiniJsonSchema(Path.Combine(TestPaths.Schemas, "tenant.schema.json")).Validate(json.RootElement));
+
+            // The assess job reads them from the settings: the main profile first, then the compared ones in their order.
+            store.Write("t", Documents.Inventory, new InventoryBuilder().Usage("SigninLogs").Build());
+            Core.Operations.AssessOperation.Run(store, "t", Baseline, _ => { }, null, AssessedAt);
+            var assessment = store.Read<AssessmentDocument>("t", Documents.Assessment);
+            Assert.Equal(["policy", "second", "third"], assessment.Profiles!.Select(p => p.Id));
+
+            Assert.Null(Apply(updated, new TenantDefaults { CompareProfiles = [] }).Defaults!.CompareProfiles);
         }
         finally
         {

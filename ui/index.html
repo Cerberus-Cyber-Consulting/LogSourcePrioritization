@@ -243,7 +243,7 @@
           <section class="rh-panel">
             <div class="rh-panel-head"><div>
               <div class="rh-eyebrow">Baseline layers</div><h2 class="rh-h2">Coverage per layer</h2>
-              <div class="rh-panel-sub">The tables of each layer by status; the Log Baseline's layers are cumulative<span x-show="summary.layers.profile">, your profile's layer stands on its own</span>.
+              <div class="rh-panel-sub">The tables of each layer by status; the Log Baseline's layers are cumulative<span x-show="summary.layers.profile || comparedProfiles.length">, a profile's layer stands on its own</span><span x-show="comparedProfiles.length"> (a compared profile is assessed as if it were the main one)</span>.
                 Coverage counts the tables of connectors in use or expected. Select a segment to list its tables.</div>
             </div></div>
             <div id="chart-layers" class="rh-chart cov-chart-layers"></div>
@@ -277,6 +277,30 @@
             </details>
           </section>
         </div>
+
+        <template x-if="comparedProfiles.length">
+          <section class="rh-panel">
+            <div class="rh-panel-head"><div>
+              <div class="rh-eyebrow">Profiles</div><h2 class="rh-h2" x-text="`Assessed against ${assessedProfiles.length} profiles`"></h2>
+              <div class="rh-panel-sub">Each profile is assessed as if it were the main one: its own layer, its changes to the Log Baseline and the Microsoft connectors it expects.
+                Tables, recommendations and the other figures on this page use the main profile.</div>
+            </div></div>
+            <div class="rh-banner is-info" x-show="coverageMessage" role="status"><i x-icon="'info'"></i><div x-text="coverageMessage"></div></div>
+            <div class="rh-table-wrap"><table class="rh-table">
+              <thead><tr><th>Profile</th><th class="is-num">Its layer covered</th><th class="is-num">Share</th><th class="is-num">Coverage index</th><th class="is-num">Recommendations</th><th></th></tr></thead>
+              <tbody><template x-for="p in assessedProfiles" :key="p.id"><tr>
+                <td class="is-primary"><a :href="`#/profiles/id=${encodeURIComponent(p.id)}`" x-text="p.name"></a>
+                  <span class="cell-sub" x-text="`${p.main ? 'main' : 'compared'} · ${p.layerTables} in its layer · ${p.changedTables} changed · ${p.addedTables} added`"></span></td>
+                <td class="is-num" x-text="p.layer ? `${fmtInt(p.layer.covered)} of ${fmtInt(p.layer.applicable)}` : 'no layer'"></td>
+                <td class="is-num" x-text="p.layer?.applicable ? pctText(p.layer.percent) : '—'"></td>
+                <td class="is-num" x-text="p.index.value == null ? '—' : `${p.index.value.toFixed(2)} (${fmtInt(p.index.coveredWeight)} of ${fmtInt(p.index.applicableWeight)})`"></td>
+                <td class="is-num" x-text="`${p.recommendations.p1} P1 · ${p.recommendations.p2} P2 · ${p.recommendations.p3} P3`"></td>
+                <td style="white-space: nowrap"><span class="rh-chip tone-info" x-show="p.main">Main</span>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" x-show="!p.main" @click="makeMainProfile(p.id)" :disabled="!canWrite" :title="writeNote ?? 'Assess against this profile: tables, recommendations and the headline use it'">Make main</button></td>
+              </tr></template></tbody>
+            </table></div>
+          </section>
+        </template>
 
         <section class="rh-panel">
           <div class="rh-panel-head"><div>
@@ -368,6 +392,7 @@
             · <a :href="ccByUrl" target="_blank" rel="noopener">License</a> · <a href="#/baseline">About the baseline</a></span>
           <p x-text="`${baselineCaveat} Statuses, coverage and priorities are Log Source Prioritization's own logic, not the baseline author's.`"></p>
           <p x-show="profileLine"><i x-icon="'sliders-horizontal'"></i> <span x-text="profileLine"></span>. <a :href="`#/profiles/id=${encodeURIComponent(assessment.inputs.profile?.id ?? '')}`">The profile</a></p>
+          <template x-for="p in comparedProfiles" :key="p.id"><p><i x-icon="'sliders-horizontal'"></i> <span x-text="`${p.attribution}. Compared only.`"></span></p></template>
         </footer>
       </div>
     </template>
@@ -566,7 +591,7 @@
                       <td class="is-primary"><span class="rh-mono" x-text="t.name"></span><span class="cell-sub" x-text="t.connector"></span></td>
                       <td><span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span></td>
                       <td x-show="!selectedTable"><span x-text="t.layer ? layerLabel(t.layer) : '—'"></span>
-                        <span class="cell-sub" x-show="t.inProfileLayer || t.profileAdded || t.profileChanges" x-text="[t.inProfileLayer ? 'in your profile' : null, t.profileAdded ? 'added by profile' : t.profileChanges ? 'changed by profile' : null].filter(Boolean).join(' · ')"></span></td>
+                        <span class="cell-sub" x-show="t.inProfileLayer || t.profileAdded || t.profileChanges" x-text="[t.inProfileLayer ? `in the layer of profile ${assessment.inputs.profile?.name ?? ''}` : null, t.profileAdded ? 'added by profile' : t.profileChanges ? 'changed by profile' : null].filter(Boolean).join(' · ')"></span></td>
                       <td class="col-x" x-text="t.valueRule ?? '—'" :title="ruleMeaning(t.valueRule)"></td>
                       <td x-show="!selectedTable" x-text="domainLabel(t.domainId)"></td>
                       <td class="col-x"><span x-text="t.tier ? tierLabel(t.tier) : '—'" :class="{ 'is-short': t.findings.includes('detection-gap') }"></span><span class="arrow">→</span><span x-text="tierLabel(t.recommendedTier)"></span></td>
@@ -596,13 +621,13 @@
                 <span class="rh-st" :class="`is-${t.status}`"><i x-icon="statusLook(t.status).icon"></i><span x-text="statusLook(t.status).text"></span></span>
                 <span class="rh-st" :class="`is-${t.applicability}`"><i x-icon="applicabilityLook(t.applicability).icon"></i><span x-text="`Connector ${applicabilityLook(t.applicability).text.toLowerCase()}`"></span></span>
                 <span class="rh-st is-expected" x-show="t.overridden"><i x-icon="'pencil'"></i>Your classification</span>
-                <span class="rh-st is-expected" x-show="t.inProfileLayer"><i x-icon="'sliders-horizontal'"></i>In your profile layer</span>
+                <span class="rh-st is-expected" x-show="t.inProfileLayer"><i x-icon="'sliders-horizontal'"></i><span x-text="`In the layer of profile ${assessment.inputs.profile?.name ?? ''}`"></span></span>
                 <span class="rh-st is-expected" x-show="t.platform"><i x-icon="'layers'"></i>Platform table</span>
                 <span class="rh-st is-expected" x-show="t.xdrNative"><i x-icon="'shield'"></i>Defender XDR</span>
               </div>
 
               <section class="detail-block">
-                <h3 x-text="t.overridden ? 'Your classification says' : t.profileAdded ? 'Your profile says (added table)' : t.profileChanges ? 'The Log Baseline, as changed by your profile, says' : 'The Log Baseline says'"></h3>
+                <h3 x-text="t.overridden ? 'Your classification says' : t.profileAdded ? `Profile ${assessment.inputs.profile?.name ?? ''} says (added table)` : t.profileChanges ? `The Log Baseline, as changed by profile ${assessment.inputs.profile?.name ?? ''}, says` : 'The Log Baseline says'"></h3>
                 <template x-if="t.profileChanges && !t.overridden">
                   <div class="rh-banner is-info rh-mb"><i x-icon="'sliders-horizontal'"></i>
                     <div><b x-text="`Changed by profile ${assessment.inputs.profile?.name ?? ''}:`"></b>
@@ -1159,7 +1184,7 @@
                 <td class="rh-tools">
                   <a class="rh-btn rh-btn--ghost rh-btn--sm" :href="`#/profiles/id=${encodeURIComponent(p.id)}`"><i x-icon="'pencil'"></i>Edit</a>
                   <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="exportProfile(p.id)"><i x-icon="'download'"></i>Export</button>
-                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="deleteProfile(p)" :disabled="p.usedBy.length" :title="p.usedBy.length ? 'In use: select another profile for those tenants first' : ''"><i x-icon="'trash-2'"></i>Delete</button>
+                  <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="deleteProfile(p)" :disabled="p.usedBy.length" :title="p.usedBy.length ? 'In use as main or compared profile: change the Settings of those tenants first' : ''"><i x-icon="'trash-2'"></i>Delete</button>
                 </td>
               </tr></template></tbody>
             </table></div>
@@ -1308,7 +1333,7 @@
           </table></div>
           <div class="rh-line" style="padding: 12px 16px" x-show="profileCatalog.length > profileView.limit">
             <button type="button" class="rh-btn rh-btn--ghost rh-btn--sm" @click="profileView.limit = profileCatalog.length" x-text="`Show all ${profileCatalog.length}`"></button></div>
-          <p class="rh-small" style="padding: 0 16px 16px">Values in <span class="is-changed">this style</span> are changed by the profile. The classification is the Log Baseline's (by Truls, infernux.no, CC BY 4.0) unless your profile changes it.</p>
+          <p class="rh-small" style="padding: 0 16px 16px">Values in <span class="is-changed">this style</span> are changed by the profile. The classification is the Log Baseline's (by Truls, infernux.no, CC BY 4.0) unless this profile changes it.</p>
         </section>
       </div>
     </template>
@@ -1775,11 +1800,19 @@
                   <option value="">The Log Baseline as published</option>
                   <template x-for="p in profiles" :key="p.id"><option :value="p.id" x-text="`Profile: ${p.name}`" :selected="p.id === settingsForm.profile"></option></template></select></span>
               </label>
+              <div class="rh-form-field" x-show="profiles.some(p => p.id !== settingsForm.profile)">
+                <span class="rh-form-label">Also compare with <span class="rh-small">· each profile is assessed as if it were the main one, and Coverage shows them side by side; changing it assesses again</span></span>
+                <div class="rh-line">
+                  <template x-for="p in profiles.filter(x => x.id !== settingsForm.profile)" :key="p.id">
+                    <label class="rh-check"><input type="checkbox" :value="p.id" x-model="settingsForm.compareProfiles" :disabled="isReadOnly"> <span x-text="p.name"></span></label>
+                  </template>
+                </div>
+              </div>
               <label class="rh-form-field">
                 <span class="rh-form-label">Headline layer <span class="rh-small">· the headline coverage, and which Microsoft connectors are expected; changing it assesses again</span></span>
                 <span class="rh-select rh-field--short"><select x-model="settingsForm.baselineLayer" :disabled="isReadOnly">
                   <template x-for="l in baselineLayers" :key="l.key"><option :value="l.key" x-text="l.label" :selected="l.key === settingsForm.baselineLayer"></option></template>
-                  <option value="profile" :disabled="!settingsForm.profile" :selected="settingsForm.baselineLayer === 'profile'">Your profile's layer</option></select></span>
+                  <option value="profile" :disabled="!settingsForm.profile" :selected="settingsForm.baselineLayer === 'profile'" x-text="settingsForm.profile ? `The layer of profile ${profiles.find(p => p.id === settingsForm.profile)?.name ?? settingsForm.profile}` : 'The main profile\'s layer'"></option></select></span>
               </label>
               <label class="rh-check"><input type="checkbox" x-model="settingsForm.probeEmptyTables" :disabled="isReadOnly"> Probe Analytics tables that the Usage table does not report (free)</label>
               <label class="rh-check"><input type="checkbox" x-model="settingsForm.probeLowCostPlans" :disabled="isReadOnly"> Also probe Basic and Auxiliary tables</label>
